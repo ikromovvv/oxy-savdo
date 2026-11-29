@@ -129,13 +129,13 @@ export default function TgSkinCard({ item: p, onOpen }) {
                 }
                 aria-label={inCart ? t('tg_in_cart') : t('tg_add')}
                 title={inCart ? t('tg_in_cart') : t('tg_add')}
-                className={`grid h-9 w-9 flex-none place-items-center rounded-full border transition-all sm:h-11 sm:w-11 duration-300 hover:scale-110 ${
+                className={`grid h-9 w-9 flex-none place-items-center rounded-xl border transition-all duration-300 hover:-translate-y-0.5 active:scale-95 sm:h-10 sm:w-10 ${
                   inCart
-                    ? 'border-accent/60 bg-accent/15 text-accent shadow-[0_0_16px_rgba(255,255,255,0.35)]'
-                    : 'border-accent bg-accent text-ink shadow-[0_0_18px_rgba(255,255,255,0.4)] hover:shadow-[0_0_26px_rgba(255,255,255,0.65)]'
+                    ? 'border-accent/60 bg-accent/15 text-accent'
+                    : 'border-accent bg-accent text-ink shadow-[0_4px_14px_rgba(255,255,255,0.25)] hover:shadow-[0_6px_20px_rgba(255,255,255,0.45)]'
                 }`}
               >
-                {inCart ? <Check className="h-5 w-5" strokeWidth={2.75} /> : <ShoppingCart className="h-5 w-5" strokeWidth={2.25} />}
+                {inCart ? <Check className="h-[18px] w-[18px]" strokeWidth={2.75} /> : <ShoppingCart className="h-[18px] w-[18px]" strokeWidth={2.25} />}
               </button>
             )}
           </div>
@@ -145,15 +145,16 @@ export default function TgSkinCard({ item: p, onOpen }) {
               {t('tg_sold')}
             </div>
           ) : (
-            <div className="mt-2 flex items-stretch gap-1.5 sm:gap-2">
+            <div className="mt-2.5 flex items-stretch gap-1.5 sm:gap-2">
               <a
                 href={p.buyUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-1 py-2 text-center text-[11px] font-semibold leading-tight sm:py-2.5 sm:text-sm text-white backdrop-blur-md transition-all duration-300 hover:border-accent/50 hover:bg-white/10 hover:text-accent"
+                style={{ borderColor: `rgba(${rgb}, 0.45)`, background: `linear-gradient(180deg, rgba(${rgb}, 0.2), rgba(${rgb}, 0.07))` }}
+                className="flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 py-1.5 text-center text-[11px] font-semibold leading-tight text-white transition-all duration-300 hover:-translate-y-0.5 hover:brightness-125 active:scale-[0.98] sm:min-h-10 sm:text-[13px]"
               >
-                <Send className="hidden h-4 w-4 sm:block" strokeWidth={2.25} />
-                {t('tg_buy')}
+                <Send className="hidden h-3.5 w-3.5 flex-none sm:block" strokeWidth={2.25} />
+                <span className="sm:whitespace-nowrap">{t('tg_buy')}</span>
               </a>
               <a
                 href={p.link}
@@ -161,7 +162,7 @@ export default function TgSkinCard({ item: p, onOpen }) {
                 rel="noreferrer"
                 title={t('tg_view_post')}
                 aria-label={t('tg_view_post')}
-                className="grid w-8 flex-none place-items-center rounded-xl border border-white/10 sm:w-11 text-muted transition hover:border-white/40 hover:text-white"
+                className="grid w-9 flex-none place-items-center rounded-xl border border-white/10 bg-white/[0.03] text-muted transition hover:border-white/40 hover:bg-white/[0.08] hover:text-white sm:w-10"
               >
                 <ArrowUpRight className="h-4 w-4" strokeWidth={2.25} />
               </a>
