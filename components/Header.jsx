@@ -121,6 +121,9 @@ function ProfileMenu({ onTopUp }) {
           <Link href="/buyurtmalarim" onClick={() => setOpen(false)} className={item}>
             {t('nav_orders')}
           </Link>
+          <Link href="/pul-ishlash" onClick={() => setOpen(false)} className={item}>
+            {t('nav_earn')}
+          </Link>
           <Link href="/saqlangan" onClick={() => setOpen(false)} className={item}>
             {t('saved_title')}
             {favoritesCount > 0 && (
@@ -298,7 +301,6 @@ export default function Header() {
   ];
   // yangi bo'lim qo'shilsa shu ro'yxatga qo'shiladi
   const moreLinks = [
-    { href: '/pul-ishlash', label: t('nav_earn') },
     { href: '/katalog/kovriklar', label: t('nav_pads') },
     { href: '/katalog/aksessuar', label: t('nav_acc') },
     { href: '/parvarish', label: t('nav_care') },
