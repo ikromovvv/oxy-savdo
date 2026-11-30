@@ -295,9 +295,9 @@ export default function Header() {
   // ixcham asosiy navigatsiya; qolganlari mobil menyu va footer'da
   const mainLinks = [
     { href: '/skinlar', label: t('nav_skins') },
+    { href: '/sotish', label: t('nav_sell') },
     { href: '/balans', label: t('nav_balance') },
     { href: '/telegram-skinlar', label: t('nav_tg') },
-    { href: '/sotish', label: t('nav_sell') },
   ];
   // yangi bo'lim qo'shilsa shu ro'yxatga qo'shiladi
   const moreLinks = [
@@ -308,9 +308,9 @@ export default function Header() {
   ];
   const drawerLinks = [
     { href: '/skinlar', label: t('nav_skins') },
+    { href: '/sotish', label: t('nav_sell') },
     { href: '/balans', label: t('nav_balance') },
     { href: '/telegram-skinlar', label: t('nav_tg') },
-    { href: '/sotish', label: t('nav_sell') },
     { href: '/pul-ishlash', label: t('nav_earn') },
     { href: '/katalog/kovriklar', label: t('nav_pads') },
     { href: '/katalog/aksessuar', label: t('nav_acc') },
