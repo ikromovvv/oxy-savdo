@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { payoutPercents, payoutPrice } from '@/lib/sellPricing';
 import { createSell, updateSell } from '@/lib/sellStore';
+import { getInventoryWithPrices } from '@/lib/steamInventory';
 
 // Skin sotish ARIZASI: avval saqlanadi (admin panel -> "Sotish arizalari"),
 // keyin Telegram'ga xabar yuboriladi. Balansga pul avtomatik TUSHMAYDI —
@@ -31,10 +32,30 @@ export async function POST(req) {
       return NextResponse.json({ ok: false, error: 'invalid' }, { status: 400 });
     }
 
+    // Skin va bozor narxi SERVERDAGI inventardan olinadi (brauzer yuborgan narxga ishonilmaydi).
+    // Inventar olinmasa (Steam javob bermadi) — brauzer ma'lumoti "tekshirilmagan" deb saqlanadi.
+    let inv = null;
+    try {
+      inv = new Map((await getInventoryWithPrices(String(session.steamid))).items.map((x) => [String(x.assetid), x]));
+    } catch {
+      inv = null;
+    }
+    const source = items
+      .map((i) => {
+        if (!inv) return { ...i, marketPrice: i.marketPrice ?? i.price, verified: false };
+        const x = inv.get(String(i.assetid || ''));
+        if (!x || x.price == null) return null; // inventarda yo'q yoki narxi yo'q
+        return { ...x, marketPrice: x.price, verified: true };
+      })
+      .filter(Boolean);
+    if (source.length === 0) {
+      return NextResponse.json({ ok: false, error: 'not_in_inventory' }, { status: 400 });
+    }
+
     // narx serverda qayta hisoblanadi: bozor narxi × to'lov usuli foizi
     const pcts = payoutPercents();
     const method = pcts[payout] != null ? payout : 'balance';
-    const priced = items.map((i) => ({ ...i, offer: payoutPrice(i.marketPrice ?? i.price, method, pcts), market: Number(i.marketPrice ?? i.price) || 0 }));
+    const priced = source.map((i) => ({ ...i, offer: payoutPrice(i.marketPrice, method, pcts), market: Number(i.marketPrice) || 0 }));
     const sum = priced.reduce((s, i) => s + i.offer, 0);
     const usdUzs = Number(process.env.USD_UZS) || 12700;
 
@@ -54,6 +75,16 @@ export async function POST(req) {
         icon: /^https:\/\//.test(String(i.icon || '')) ? String(i.icon).slice(0, 500) : '',
         market: i.market,
         offer: i.offer,
+        verified: Boolean(i.verified),
+        priceSource: i.verified ? i.priceSource || null : 'client',
+        skinportUsd: i.verified ? i.skinportUsd ?? null : null,
+        lisUsd: i.verified ? i.lisUsd ?? null : null,
+        marketHashName: String(i.marketHashName || i.name || '').slice(0, 160),
+        type: String(i.type || '').slice(0, 60),
+        rarity: String(i.rarity || '').slice(0, 40),
+        rarityColor: /^#[0-9a-fA-F]{6}$/.test(String(i.rarityColor || '')) ? i.rarityColor : '',
+        inspect: /^steam:\/\/rungame\/730\//.test(String(i.inspect || '')) ? String(i.inspect).slice(0, 400) : '',
+        tradable: i.verified ? Boolean(i.tradable) : null,
       })),
       sumUsd: Math.round(sum * 100) / 100,
       sumUzs: Math.round(sum * usdUzs),

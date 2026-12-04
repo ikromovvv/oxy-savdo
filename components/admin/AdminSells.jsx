@@ -5,13 +5,18 @@ import { formatPrice } from '@/lib/products';
 import { Icon, Svg } from './ui';
 
 const STATUS = {
-  new: { label: 'Yangi ariza', cls: 'border-amber-400/40 bg-amber-400/10 text-amber-300' },
-  accepted: { label: 'Skin qabul qilindi', cls: 'border-sky-400/40 bg-sky-400/10 text-sky-300' },
-  paid: { label: "To'landi", cls: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' },
-  rejected: { label: 'Rad etildi', cls: 'border-rose-400/40 bg-rose-400/10 text-rose-300' },
+  new: { label: 'Yangi ariza', cls: 'border-amber-400/40 bg-amber-400/10 text-amber-300', dot: 'bg-amber-400' },
+  accepted: { label: 'Skin qabul qilindi', cls: 'border-sky-400/40 bg-sky-400/10 text-sky-300', dot: 'bg-sky-400' },
+  paid: { label: "To'landi", cls: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300', dot: 'bg-emerald-400' },
+  rejected: { label: 'Rad etildi', cls: 'border-rose-400/40 bg-rose-400/10 text-rose-300', dot: 'bg-rose-400' },
 };
 const PAYOUT = { balance: 'Sayt balansi', cards: 'Karta', crypto: 'Kripto' };
-const TG = { sent: 'Telegramga yuborildi', failed: 'Telegramga yuborilmadi', off: 'Telegram sozlanmagan', pending: 'Telegram: noma\'lum' };
+const TG = { sent: 'Telegramga yuborildi', failed: 'Telegramga yuborilmadi', off: 'Telegram sozlanmagan', pending: "Telegram: noma'lum" };
+const SOURCE = {
+  skinport: { label: 'Skinport', note: 'Skinport eng arzon narxi (LIS narxidan arzonroq yoki LIS’da yo‘q)' },
+  lis: { label: 'LIS-Skins', note: 'LIS-Skins qulfsiz eng arzon narxi (Skinport’dan arzonroq)' },
+  client: { label: 'Tekshirilmagan', note: 'Steam inventar javob bermadi — narx sotuvchining brauzeridan olingan' },
+};
 
 const when = (ts) => {
   if (!ts) return '—';
@@ -21,21 +26,136 @@ const when = (ts) => {
     return '—';
   }
 };
-const usd = (v) => `$${Number(v || 0).toFixed(2)}`;
+const usd = (v) => (v == null ? '—' : `$${Number(v).toFixed(2)}`);
 const tgLink = (h) => {
   const u = String(h || '').trim().replace(/^@/, '').replace(/^https?:\/\/t\.me\//, '');
   return /^[A-Za-z0-9_]{4,32}$/.test(u) ? `https://t.me/${u}` : null;
 };
+const marketUrl = (it) => `https://steamcommunity.com/market/listings/730/${encodeURIComponent(it.marketHashName || it.name)}`;
+const skinportUrl = (it) => `https://skinport.com/market?search=${encodeURIComponent(it.marketHashName || it.name)}`;
+const lisUrl = (it) => `https://lis-skins.com/ru/market/csgo/?query=${encodeURIComponent(it.marketHashName || it.name)}`;
+const invUrl = (steamid, it) => `https://steamcommunity.com/profiles/${steamid}/inventory/#730_2_${it.assetid}`;
 
 function Badge({ status }) {
   const s = STATUS[status] || STATUS.new;
-  return <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${s.cls}`}>{s.label}</span>;
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${s.cls}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
+      {s.label}
+    </span>
+  );
 }
 
-function SellCard({ s, canEdit, onUpdate, busy }) {
+function Thumb({ it, className = 'h-12 w-16' }) {
+  return (
+    <div
+      className={`relative grid flex-none place-items-center overflow-hidden rounded-xl border bg-gradient-to-b from-white/[0.07] to-transparent ${className}`}
+      style={{ borderColor: it.rarityColor ? `${it.rarityColor}66` : 'rgba(255,255,255,0.08)' }}
+    >
+      {it.icon ? <img src={it.icon} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="max-h-full max-w-full object-contain p-1" /> : <Svg d={Icon.image} className="h-4 w-4 text-muted" />}
+      {it.rarityColor && <span className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: it.rarityColor }} />}
+    </div>
+  );
+}
+
+function Row({ k, v, mono }) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-1.5 text-sm">
+      <span className="text-muted">{k}</span>
+      <span className={`text-right ${mono ? 'font-mono text-xs' : ''}`}>{v}</span>
+    </div>
+  );
+}
+
+function ExtLink({ href, children }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="rounded-xl border border-line px-3 py-2 text-xs font-medium text-white/80 transition hover:border-white/30 hover:text-white">
+      {children} ↗
+    </a>
+  );
+}
+
+// Skin ma'lumotlari oynasi
+function SkinModal({ it, sell, onClose }) {
+  useEffect(() => {
+    const k = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+
+  const legacy = !it.priceSource; // manba saqlanmagan (eski ariza yoki eski inventar keshi)
+  const src = SOURCE[it.priceSource];
+  const uzs = Math.round((it.offer || 0) * (sell.usdUzs || 12700));
+
+  return (
+    <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true">
+      <div onClick={onClose} className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
+      <div className="card relative max-h-[90vh] w-full max-w-lg overflow-y-auto p-0">
+        <div
+          className="relative grid h-48 place-items-center"
+          style={{ background: `radial-gradient(60% 70% at 50% 55%, ${it.rarityColor || '#ffffff'}33, transparent 70%)` }}
+        >
+          {it.icon ? <img src={it.icon} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="max-h-40 max-w-[80%] object-contain drop-shadow-[0_10px_25px_rgba(0,0,0,0.6)]" /> : <Svg d={Icon.image} className="h-8 w-8 text-muted" />}
+          <button onClick={onClose} aria-label="Yopish" className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-lg border border-line bg-ink/60 text-white/80 hover:text-white">
+            <Svg d={Icon.close} className="h-4 w-4" />
+          </button>
+          {it.rarityColor && <span className="absolute inset-x-0 bottom-0 h-1" style={{ background: it.rarityColor }} />}
+        </div>
+
+        <div className="p-5">
+          <h3 className="text-lg font-bold leading-snug">{it.name}</h3>
+          <div className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
+            {it.exterior && <span className="rounded-md bg-white/10 px-2 py-0.5">{it.exterior}</span>}
+            {it.rarity && <span className="rounded-md px-2 py-0.5" style={{ background: `${it.rarityColor}22`, color: it.rarityColor }}>{it.rarity}</span>}
+            {it.type && <span className="rounded-md bg-white/10 px-2 py-0.5">{it.type}</span>}
+            {it.tradable === false && <span className="rounded-md bg-rose-400/15 px-2 py-0.5 text-rose-300">Trade qilib bo'lmaydi</span>}
+          </div>
+
+          <div className="mt-4 rounded-2xl border border-line p-4">
+            <div className="label mb-1">Narx qayerdan</div>
+            {legacy ? (
+              <p className="text-sm text-muted">Manba saqlanmagan (eski ariza). Bunda ham narx Skinport va LIS-Skins'dagi eng arzonidan olingan (Steam emas).</p>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${it.priceSource === 'client' ? 'border-rose-400/40 text-rose-300' : 'border-accent/40 text-accent'}`}>{src?.label || it.priceSource}</span>
+                  <span className="text-xs text-muted">{it.verified ? 'Server inventardan tekshirdi' : 'Tekshirilmagan'}</span>
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-muted">{src?.note}</p>
+              </>
+            )}
+            <div className="mt-3 divide-y divide-line">
+              <Row k="Skinport" v={usd(it.skinportUsd)} />
+              <Row k="LIS-Skins" v={usd(it.lisUsd)} />
+              <Row k="Asos (bozor) narxi" v={<b>{usd(it.market)}</b>} />
+              <Row k={`Sotuvchiga taklif (${sell.pct}%)`} v={<b className="text-accent">{usd(it.offer)} · {formatPrice(uzs)}</b>} />
+            </div>
+          </div>
+
+          <div className="mt-4 divide-y divide-line">
+            <Row k="Asset ID" v={it.assetid || '—'} mono />
+            <Row k="Market nomi" v={it.marketHashName || it.name} />
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            {it.assetid && <ExtLink href={invUrl(sell.steamid, it)}>Inventarda ko'rish</ExtLink>}
+            <ExtLink href={marketUrl(it)}>Steam Market</ExtLink>
+            <ExtLink href={skinportUrl(it)}>Skinport</ExtLink>
+            <ExtLink href={lisUrl(it)}>LIS-Skins</ExtLink>
+            {it.inspect && <ExtLink href={it.inspect}>O'yinda ko'rish</ExtLink>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
   const [open, setOpen] = useState(s.status === 'new');
   const tg = tgLink(s.tg);
   const credited = Boolean(s.credited);
+  const items = s.items || [];
+  const accent = STATUS[s.status]?.dot || 'bg-amber-400';
 
   const act = (status, credit = false) => {
     if (credit && !confirm(`${formatPrice(s.sumUzs)} foydalanuvchi balansiga tushirilsinmi?\nSkin haqiqatan qabul qilinganini tekshirdingizmi?`)) return;
@@ -44,73 +164,91 @@ function SellCard({ s, canEdit, onUpdate, busy }) {
   };
 
   return (
-    <div className="card overflow-hidden">
-      <button onClick={() => setOpen((v) => !v)} className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 p-4 text-left">
+    <div className="card relative overflow-hidden">
+      <span className={`absolute inset-y-0 left-0 w-1 ${accent}`} />
+      <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-4 p-4 pl-5 text-left transition hover:bg-white/[0.02]">
+        <div className="hidden flex-none -space-x-4 sm:flex">
+          {items.slice(0, 3).map((it, i) => (
+            <Thumb key={i} it={it} className="h-12 w-16 bg-panel" />
+          ))}
+        </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs text-muted">#{s.id}</span>
             <Badge status={s.status} />
-            {credited && <span className="text-[11px] font-semibold text-emerald-300">Balansga tushdi</span>}
+            {credited && <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Balansga tushdi</span>}
+            <span className="font-mono text-[11px] text-muted">#{s.id}</span>
           </div>
           <div className="mt-1 truncate text-sm font-semibold">{s.name || s.steamid}</div>
-          <div className="text-xs text-muted">{when(s.createdAt)} · {s.items?.length || 0} ta skin · {PAYOUT[s.payout] || s.payout}</div>
+          <div className="text-xs text-muted">{when(s.createdAt)} · {items.length} ta skin · {PAYOUT[s.payout] || s.payout}</div>
         </div>
         <div className="text-right">
-          <div className="text-base font-bold">{usd(s.sumUsd)}</div>
+          <div className="text-lg font-bold tracking-tight">{usd(s.sumUsd)}</div>
           <div className="text-xs text-muted">≈ {formatPrice(s.sumUzs)}</div>
         </div>
-        <Svg d={Icon.chevron} className={`h-4 w-4 text-muted transition ${open ? 'rotate-180' : ''}`} />
+        <Svg d={Icon.chevron} className={`h-4 w-4 flex-none text-muted transition ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
-        <div className="border-t border-line p-4">
-          <div className="grid gap-3 text-sm sm:grid-cols-2">
-            <div className="space-y-1">
-              <div className="label">Sotuvchi</div>
-              {s.profileUrl ? (
-                <a href={s.profileUrl} target="_blank" rel="noreferrer" className="block truncate text-accent hover:underline">Steam profil ↗</a>
-              ) : null}
-              <div className="font-mono text-xs text-muted">SteamID: {s.steamid}</div>
-              {s.phone && <div>📞 <a href={`tel:${s.phone}`} className="hover:underline">{s.phone}</a></div>}
-              {s.tg && <div>✈️ {tg ? <a href={tg} target="_blank" rel="noreferrer" className="hover:underline">{s.tg}</a> : s.tg}</div>}
+        <div className="border-t border-line p-4 pl-5">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-line bg-white/[0.02] p-4">
+              <div className="label mb-2">Sotuvchi</div>
+              <div className="space-y-1.5 text-sm">
+                {s.profileUrl && <a href={s.profileUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-accent hover:underline">Steam profil ↗</a>}
+                <div className="font-mono text-[11px] text-muted">SteamID {s.steamid}</div>
+                {s.phone && <div className="flex items-center gap-2"><span className="text-muted">Tel</span><a href={`tel:${s.phone}`} className="hover:underline">{s.phone}</a></div>}
+                {s.tg && <div className="flex items-center gap-2"><span className="text-muted">TG</span>{tg ? <a href={tg} target="_blank" rel="noreferrer" className="hover:underline">{s.tg}</a> : s.tg}</div>}
+              </div>
             </div>
-            <div className="space-y-1">
-              <div className="label">To'lov</div>
-              <div>{PAYOUT[s.payout] || s.payout} · {s.pct}% bozor narxidan</div>
-              <div className="text-xs text-muted">Kurs: 1$ = {Number(s.usdUzs || 0).toLocaleString('ru-RU')} so'm</div>
-              <div className="text-xs text-muted">{TG[s.telegram] || TG.pending}</div>
-              {credited && <div className="text-xs text-emerald-300">Balansga tushirildi: {formatPrice(s.credited.amount)} · {when(s.credited.at)} · {s.credited.by}</div>}
+            <div className="rounded-2xl border border-line bg-white/[0.02] p-4">
+              <div className="label mb-2">To'lov</div>
+              <div className="text-sm font-medium">{PAYOUT[s.payout] || s.payout} · {s.pct}% bozor narxidan</div>
+              <div className="mt-1.5 space-y-0.5 text-xs text-muted">
+                <div>Kurs: 1$ = {Number(s.usdUzs || 0).toLocaleString('ru-RU')} so'm</div>
+                <div>{TG[s.telegram] || TG.pending}</div>
+                {credited && <div className="text-emerald-300">Tushirildi: {formatPrice(s.credited.amount)} · {when(s.credited.at)} · {s.credited.by}</div>}
+              </div>
             </div>
           </div>
 
-          <div className="mt-4 divide-y divide-line rounded-xl border border-line">
-            {(s.items || []).map((it, i) => (
-              <div key={`${it.assetid}-${i}`} className="flex items-center gap-3 p-2.5">
-                <div className="grid h-10 w-14 flex-none place-items-center rounded-lg bg-white/5">
-                  {it.icon ? <img src={it.icon} alt="" className="max-h-full max-w-full object-contain" /> : <Svg d={Icon.image} className="h-4 w-4 text-muted" />}
-                </div>
+          <div className="mb-2 mt-4 flex items-center justify-between">
+            <span className="label">Skinlar</span>
+            <span className="text-[11px] text-muted">Batafsil uchun skinni bosing</span>
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+            {items.map((it, i) => (
+              <button
+                key={`${it.assetid}-${i}`}
+                onClick={() => onSkin(it, s)}
+                className="group flex w-full min-w-0 items-center gap-3 rounded-2xl border border-line bg-white/[0.02] p-2.5 text-left transition hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.04]"
+              >
+                <Thumb it={it} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm">{it.name}{it.exterior ? <span className="text-muted"> ({it.exterior})</span> : null}</div>
-                  {it.assetid && <div className="font-mono text-[11px] text-muted">assetid {it.assetid}</div>}
+                  <div className="truncate text-sm font-medium">{it.name}</div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+                    {it.exterior && <span>{it.exterior}</span>}
+                    {it.priceSource && <span className="rounded bg-white/10 px-1.5 text-white/70">{SOURCE[it.priceSource]?.label || it.priceSource}</span>}
+                  </div>
                 </div>
-                <div className="text-right text-sm">
-                  <div className="font-semibold">{usd(it.offer)}</div>
+                <div className="text-right">
+                  <div className="text-sm font-semibold">{usd(it.offer)}</div>
                   <div className="text-[11px] text-muted">bozor {usd(it.market)}</div>
                 </div>
-              </div>
+                <Svg d={Icon.chevron} className="h-4 w-4 -rotate-90 text-muted transition group-hover:text-white" />
+              </button>
             ))}
           </div>
 
           {(s.history || []).length > 0 && (
-            <div className="mt-3 text-[11px] text-muted">
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
               {s.history.map((h, i) => (
-                <span key={i} className="mr-3 inline-block">{when(h.at)} — {STATUS[h.status]?.label || h.status} ({h.by})</span>
+                <span key={i}>{when(h.at)} — {STATUS[h.status]?.label || h.status} ({h.by})</span>
               ))}
             </div>
           )}
 
           {canEdit && s.status !== 'paid' && s.status !== 'rejected' && (
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
               {s.status === 'new' && (
                 <button disabled={busy} onClick={() => act('accepted')} className="btn-ghost text-sm disabled:opacity-50">Skin qabul qilindi</button>
               )}
@@ -121,7 +259,7 @@ function SellCard({ s, canEdit, onUpdate, busy }) {
               ) : (
                 <button disabled={busy} onClick={() => act('paid')} className="btn-primary text-sm disabled:opacity-50">To'landi deb belgilash</button>
               )}
-              <button disabled={busy} onClick={() => act('rejected')} className="rounded-xl border border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-300 transition hover:bg-rose-400/10 disabled:opacity-50">Rad etish</button>
+              <button disabled={busy} onClick={() => act('rejected')} className="ml-auto rounded-xl border border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-300 transition hover:bg-rose-400/10 disabled:opacity-50">Rad etish</button>
             </div>
           )}
         </div>
@@ -137,6 +275,7 @@ export default function AdminSells() {
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
+  const [skin, setSkin] = useState(null); // { it, sell }
 
   const load = useCallback(() => {
     setErr('');
@@ -188,20 +327,29 @@ export default function AdminSells() {
   }, [sells, filter, q]);
 
   const unpaidUsd = (sells || []).filter((s) => s.status === 'new' || s.status === 'accepted').reduce((a, s) => a + (s.sumUsd || 0), 0);
+  const paidUsd = (sells || []).filter((s) => s.status === 'paid').reduce((a, s) => a + (s.sumUsd || 0), 0);
+
+  const Stat = ({ label, value, sub, cls = '' }) => (
+    <div className="card p-4">
+      <div className="label">{label}</div>
+      <div className={`mt-1.5 text-2xl font-bold tracking-tight ${cls}`}>{value}</div>
+      {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
+    </div>
+  );
 
   return (
     <div>
-      <p className="text-sm leading-relaxed text-muted">
-        Foydalanuvchi "Sotish" sahifasida yuborgan arizalar. Ariza — bu so'rov: skin avtomatik olinmaydi va balansga pul avtomatik
-        tushmaydi. Skinni Steam trade orqali qabul qilgach, shu yerda to'lovni belgilang.
-        {!canEdit && ' Sizda faqat ko\'rish huquqi bor.'}
+      <p className="max-w-3xl text-sm leading-relaxed text-muted">
+        "Sotish" sahifasidan kelgan arizalar. Skin avtomatik olinmaydi va pul avtomatik tushmaydi: skinni Steam trade orqali qabul qilgach, shu yerda belgilang.
+        Narx Skinport va LIS-Skins eng arzonidan olinadi (Steam bozoridan emas).
+        {!canEdit && " Sizda faqat ko'rish huquqi bor."}
       </p>
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="card p-4"><div className="label">Jami arizalar</div><div className="mt-1.5 text-2xl font-bold">{counts.all}</div></div>
-        <div className="card p-4"><div className="label">Kutilmoqda</div><div className="mt-1.5 text-2xl font-bold text-amber-300">{counts.new + counts.accepted}</div><div className="text-xs text-muted">{usd(unpaidUsd)} to'lanmagan</div></div>
-        <div className="card p-4"><div className="label">To'langan</div><div className="mt-1.5 text-2xl font-bold text-emerald-300">{counts.paid}</div></div>
-        <div className="card p-4"><div className="label">Rad etilgan</div><div className="mt-1.5 text-2xl font-bold">{counts.rejected}</div></div>
+        <Stat label="Jami arizalar" value={counts.all} />
+        <Stat label="Kutilmoqda" value={counts.new + counts.accepted} sub={`${usd(unpaidUsd)} to'lanmagan`} cls="text-amber-300" />
+        <Stat label="To'langan" value={counts.paid} sub={usd(paidUsd)} cls="text-emerald-300" />
+        <Stat label="Rad etilgan" value={counts.rejected} />
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -225,13 +373,15 @@ export default function AdminSells() {
         {!sells && !err && <div className="h-24 animate-pulse rounded-2xl bg-white/5" />}
         {sells && shown.length === 0 && (
           <div className="card p-8 text-center text-sm text-muted">
-            {counts.all === 0 ? "Hali ariza yo'q. Bu sahifa ishga tushgandan oldingi arizalar faqat Telegram chatida." : 'Mos ariza topilmadi.'}
+            {counts.all === 0 ? "Hali ariza yo'q." : 'Mos ariza topilmadi.'}
           </div>
         )}
         {shown.map((s) => (
-          <SellCard key={s.id} s={s} canEdit={canEdit} onUpdate={onUpdate} busy={busy} />
+          <SellCard key={s.id} s={s} canEdit={canEdit} onUpdate={onUpdate} busy={busy} onSkin={(it, sell) => setSkin({ it, sell })} />
         ))}
       </div>
+
+      {skin && <SkinModal it={skin.it} sell={skin.sell} onClose={() => setSkin(null)} />}
     </div>
   );
 }
