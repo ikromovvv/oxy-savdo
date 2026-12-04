@@ -9,6 +9,7 @@ import AdminFailed from '@/components/admin/AdminFailed';
 import AdminCs2shop from '@/components/admin/AdminCs2shop';
 import AdminLis from '@/components/admin/AdminLis';
 import AdminStats from '@/components/admin/AdminStats';
+import AdminSells from '@/components/admin/AdminSells';
 import { ToastHost } from '@/components/admin/Toast';
 
 const NAV = [
@@ -23,6 +24,7 @@ const STAT_NAV = [
   { key: 'stat_overview', label: 'Statistika', icon: Icon.grid, stat: true },
   { key: 'stat_tg', label: 'Telegram skinlar', icon: Icon.box, stat: true },
   { key: 'stat_sales', label: 'Sayt savdosi', icon: Icon.cart, stat: true },
+  { key: 'sells', label: 'Sotish arizalari', icon: Icon.download, stat: true },
   { key: 'stat_traffic', label: 'Tashrifchilar', icon: Icon.star, stat: true },
   { key: 'stat_users', label: 'Foydalanuvchilar', icon: Icon.wallet, stat: true },
 ];
@@ -246,6 +248,7 @@ export default function AdminPage() {
             {view === 'cs2shop' && <AdminCs2shop />}
             {view === 'lis' && <AdminLis />}
             {view.startsWith('stat_') && <AdminStats view={view} onGo={setView} />}
+            {view === 'sells' && <AdminSells />}
           </div>
         </main>
       </div>

@@ -2,10 +2,12 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { payoutPercents, payoutPrice } from '@/lib/sellPricing';
+import { createSell, updateSell } from '@/lib/sellStore';
 
-// Skin sotish so'rovini Telegram'ga yuboradi (order/route.js bilan bir xil andoza).
-// .env.local: TELEGRAM_BOT_TOKEN va TELEGRAM_CHAT_ID to'ldirilmagan bo'lsa,
-// so'rov serverda log qilinadi (sayt baribir ishlaydi).
+// Skin sotish ARIZASI: avval saqlanadi (admin panel -> "Sotish arizalari"),
+// keyin Telegram'ga xabar yuboriladi. Balansga pul avtomatik TUSHMAYDI —
+// admin skinni qabul qilgach panelda "To'landi" qiladi.
+// .env.local: TELEGRAM_BOT_TOKEN va TELEGRAM_CHAT_ID bo'lmasa xabar faqat log qilinadi.
 
 const PAYOUT_LABEL = {
   balance: 'Balans',
@@ -25,7 +27,7 @@ export async function POST(req) {
     const { items = [], payout, contact = {} } = data;
     const { phone = '', tg = '' } = contact;
 
-    if (!Array.isArray(items) || items.length === 0 || (!phone && !tg)) {
+    if (!Array.isArray(items) || items.length === 0 || items.length > 200 || (!phone && !tg)) {
       return NextResponse.json({ ok: false, error: 'invalid' }, { status: 400 });
     }
 
@@ -34,35 +36,67 @@ export async function POST(req) {
     const method = pcts[payout] != null ? payout : 'balance';
     const priced = items.map((i) => ({ ...i, offer: payoutPrice(i.marketPrice ?? i.price, method, pcts), market: Number(i.marketPrice ?? i.price) || 0 }));
     const sum = priced.reduce((s, i) => s + i.offer, 0);
+    const usdUzs = Number(process.env.USD_UZS) || 12700;
+
+    const sell = await createSell({
+      steamid: String(session.steamid),
+      name: String(session.name || ''),
+      profileUrl: String(session.profileUrl || ''),
+      phone: String(phone).slice(0, 40),
+      tg: String(tg).slice(0, 64),
+      payout: method,
+      pct: pcts[method],
+      usdUzs,
+      items: priced.map((i) => ({
+        name: String(i.name || '').slice(0, 160),
+        exterior: String(i.exterior || '').slice(0, 40),
+        assetid: String(i.assetid || '').slice(0, 40),
+        icon: /^https:\/\//.test(String(i.icon || '')) ? String(i.icon).slice(0, 500) : '',
+        market: i.market,
+        offer: i.offer,
+      })),
+      sumUsd: Math.round(sum * 100) / 100,
+      sumUzs: Math.round(sum * usdUzs),
+      telegram: 'pending',
+    });
+
     const lines = priced
       .map((i) => `• ${i.name}${i.exterior ? ` (${i.exterior})` : ''} — $${i.offer.toFixed(2)} (bozor $${i.market.toFixed(2)})`)
       .join('\n');
 
     const text =
-      `💰 Yangi SKIN SOTISH so'rovi\n\n` +
+      `💰 Yangi SKIN SOTISH arizasi #${sell.id}\n\n` +
       `🎮 Steam: ${session.name} — ${session.profileUrl}\n` +
       (phone ? `📞 ${phone}\n` : '') +
       (tg ? `✈️ ${tg}\n` : '') +
-      `💳 To'lov usuli: ${PAYOUT_LABEL[payout] || payout || '—'}\n\n` +
+      `💳 To'lov usuli: ${PAYOUT_LABEL[method] || method}\n\n` +
       `${lines}\n\n` +
-      `💵 Jami: $${sum.toFixed(2)} (${pcts[method]}%)`;
+      `💵 Jami: $${sum.toFixed(2)} (${pcts[method]}%)\n` +
+      `Admin panel -> Sotish arizalari`;
 
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
     const chat = process.env.TELEGRAM_CHAT_ID;
 
+    let telegram = 'off';
     if (botToken && chat) {
-      const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chat, text }),
-      });
-      if (!res.ok) throw new Error('telegram failed');
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: chat, text }),
+        });
+        telegram = res.ok ? 'sent' : 'failed';
+      } catch {
+        telegram = 'failed';
+      }
     } else {
       console.log('[SELL]\n' + text);
     }
+    await updateSell(sell.id, { telegram }, 'system').catch(() => {});
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, id: sell.id });
   } catch (e) {
+    console.error('[sell] xato:', e?.message);
     return NextResponse.json({ ok: false }, { status: 500 });
   }
 }

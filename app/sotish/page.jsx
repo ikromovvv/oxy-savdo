@@ -115,7 +115,7 @@ export default function SotishPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          items: selectedItems.map((i) => ({ name: i.name, exterior: i.exterior, price: offer(i), marketPrice: i.price })),
+          items: selectedItems.map((i) => ({ name: i.name, exterior: i.exterior, price: offer(i), marketPrice: i.price, assetid: i.assetid, icon: i.icon })),
           total,
           payout,
           contact,
