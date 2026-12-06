@@ -9,6 +9,7 @@ import { formatPrice } from '@/lib/products';
 import { isValidTradeUrl, parseTradeUrl } from '@/lib/steamTrade';
 import { site } from '@/lib/site';
 import { ShoppingCart, Trash2, X, ArrowLeft, ArrowUpRight } from './icons';
+import { SHOW_BALANCE } from '@/lib/features';
 
 // Savat qatoridagi kichik rasm (rasm bo'lmasa — bosh harfli gradient)
 function Thumb({ it }) {
@@ -276,7 +277,7 @@ export default function CartDrawer() {
                       {formErr}
                     </p>
                   )}
-                  {balance != null && wallet.payable >= total ? (
+                  {SHOW_BALANCE && balance != null && wallet.payable >= total ? (
                     <>
                       {wallet.real < total && (
                         <p className="mb-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-300">

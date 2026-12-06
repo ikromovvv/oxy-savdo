@@ -9,6 +9,7 @@ import { ProductMedia } from '@/components/ProductCard';
 import { ShoppingCart, Check } from '@/components/icons';
 import { buildSets, popularWithin } from '@/lib/balanceSets';
 import { TXT, fmt, useBalancePool } from './shared';
+import { SHOW_BALANCE } from '@/lib/features';
 
 const QUICK = [200000, 500000, 1000000, 3000000];
 
@@ -24,7 +25,7 @@ export default function BalansClient() {
 
   // kirgan foydalanuvchi balansi bo'lsa — boshlang'ich qiymat sifatida
   useEffect(() => {
-    if (balance > 0) {
+    if (SHOW_BALANCE && balance > 0) {
       setBudget(Math.round(balance));
       setInput(String(Math.round(balance)));
     }
@@ -81,7 +82,7 @@ export default function BalansClient() {
               {fmt(q)}
             </button>
           ))}
-          {balance > 0 && (
+          {SHOW_BALANCE && balance > 0 && (
             <button
               onClick={() => {
                 setInput(String(Math.round(balance)));

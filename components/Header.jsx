@@ -10,6 +10,7 @@ import { site } from '@/lib/site';
 import OxyLogo from './OxyLogo';
 import Select from './Select';
 import TopUpModal from './TopUpModal';
+import { SHOW_BALANCE } from '@/lib/features';
 import { ShoppingCart, Wallet, Plus, ChevronDown, SteamIcon, Search, Globe, Check, X } from './icons';
 
 
@@ -371,7 +372,8 @@ export default function Header() {
 
             {loggedIn ? (
               <>
-                {/* balans + to'ldirish */}
+                {/* balans + to'ldirish (SHOW_BALANCE — lib/features.js) */}
+                {SHOW_BALANCE && (
                 <div className="flex h-10 items-center rounded-xl border border-line bg-panel pl-2.5 pr-1">
                   <Wallet className="h-4 w-4 flex-none text-accent" strokeWidth={2} />
                   <span className="mx-2 hidden whitespace-nowrap text-sm font-semibold min-[420px]:inline">
@@ -392,6 +394,7 @@ export default function Header() {
                   </button>
                   */}
                 </div>
+                )}
                 <ProfileMenu onTopUp={() => setTopUp(true)} />
               </>
             ) : (
@@ -443,7 +446,7 @@ export default function Header() {
           </div>
 
           <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-4">
-            {loggedIn && (
+            {loggedIn && SHOW_BALANCE && (
               <div className="mb-3 flex items-center justify-between rounded-xl border border-line bg-panel px-3 py-2.5">
                 <div className="flex items-center gap-2">
                   <Wallet className="h-4 w-4 text-accent" strokeWidth={2} />
