@@ -133,6 +133,7 @@ export default function AdminChats({ onGo }) {
                 <div className="flex items-center gap-2">
                   <span className="truncate text-sm font-semibold">{t.name || t.steamid}</span>
                   {t.hasSell && <span className="rounded bg-emerald-400/15 px-1.5 text-[10px] font-semibold text-emerald-300">sotish</span>}
+                  {t.hasOrder && <span className="rounded bg-sky-400/15 px-1.5 text-[10px] font-semibold text-sky-300">buyurtma</span>}
                 </div>
                 <div className="truncate text-xs text-muted">{t.lastFrom === 'admin' ? 'Siz: ' : ''}{t.last}</div>
               </div>
@@ -173,6 +174,7 @@ export default function AdminChats({ onGo }) {
                     <div className="mt-1 flex items-center gap-3 text-[10px] opacity-70">
                       <span>{timeOf(m.at)}</span>
                       {m.kind === 'sell' && <button onClick={() => onGo?.('sells')} className="underline">Arizani ochish</button>}
+                      {(m.kind === 'order' || m.kind === 'paid') && <button onClick={() => onGo?.('orders')} className="underline">Buyurtmalarni ochish</button>}
                     </div>
                   </div>
                 ) : (
