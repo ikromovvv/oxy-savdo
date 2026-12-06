@@ -33,7 +33,7 @@ const STAT_NAV = [
   { key: 'stat_users', label: 'Foydalanuvchilar', icon: Icon.wallet, stat: true },
 ];
 
-function Sidebar({ view, setView, onLogout, onNav, nav = NAV, adminName, unread = 0 }) {
+function Sidebar({ view, setView, onLogout, onNav, nav = NAV, adminName, unread = 0, newSells = 0 }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center gap-2.5 border-b border-line px-5">
@@ -54,6 +54,9 @@ function Sidebar({ view, setView, onLogout, onNav, nav = NAV, adminName, unread 
             {n.label}
             {n.key === 'chats' && unread > 0 && (
               <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">{unread}</span>
+            )}
+            {n.key === 'sells' && newSells > 0 && (
+              <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[11px] font-bold text-ink">{newSells}</span>
             )}
           </button>
         ))}
@@ -92,6 +95,8 @@ export default function AdminPage() {
   const [toast, setToast] = useState('');
   const [unread, setUnread] = useState(0); // chatda o'qilmagan xabarlar
   const prevUnread = useRef(0);
+  const [newSells, setNewSells] = useState(0); // javobsiz (yangi) sotish arizalari
+  const prevSells = useRef(0);
 
   const flash = (m) => {
     setToast(m);
@@ -113,33 +118,50 @@ export default function AdminPage() {
       .finally(() => setChecking(false));
   }, []);
 
-  // Chat: yangi xabar kelsa menyuda belgi, sarlavhada son va qisqa signal
+  // Vazifalar: yangi chat xabari yoki yangi sotish arizasi kelsa — menyuda belgi, sarlavhada son,
+  // qisqa signal va ekranda xabar. Har 10 soniyada tekshiriladi.
   useEffect(() => {
-    if (!authed || role === 'stats') return undefined;
+    if (!authed) return undefined;
     let stop = false;
+    let first = true;
+    const beep = () => {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.frequency.value = 880;
+        g.gain.setValueAtTime(0.08, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
+        o.start();
+        o.stop(ctx.currentTime + 0.4);
+      } catch {}
+    };
     const tick = async () => {
       try {
-        const r = await fetch('/api/admin/chats', { cache: 'no-store' });
-        if (!r.ok || stop) return;
-        const d = await r.json();
-        const n = d.unread || 0;
-        if (n > prevUnread.current) {
-          try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const o = ctx.createOscillator();
-            const g = ctx.createGain();
-            o.connect(g);
-            g.connect(ctx.destination);
-            o.frequency.value = 880;
-            g.gain.setValueAtTime(0.08, ctx.currentTime);
-            g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
-            o.start();
-            o.stop(ctx.currentTime + 0.4);
-          } catch {}
+        const [rc, rs] = await Promise.all([
+          role === 'stats' ? null : fetch('/api/admin/chats', { cache: 'no-store' }),
+          fetch('/api/admin/sells', { cache: 'no-store' }),
+        ]);
+        if (stop) return;
+        const chat = rc && rc.ok ? (await rc.json()).unread || 0 : 0;
+        const sells = rs && rs.ok ? ((await rs.json()).sells || []).filter((x) => x.status === 'new').length : 0;
+        if (!first) {
+          if (sells > prevSells.current) {
+            flash(`Yangi sotish arizasi! (${sells} ta kutmoqda)`);
+            beep();
+          } else if (chat > prevUnread.current) {
+            beep();
+          }
         }
-        prevUnread.current = n;
-        setUnread(n);
-        document.title = n > 0 ? `(${n}) OXY / ADMIN` : 'OXY / ADMIN';
+        first = false;
+        prevUnread.current = chat;
+        prevSells.current = sells;
+        setUnread(chat);
+        setNewSells(sells);
+        const total = chat + sells;
+        document.title = total > 0 ? `(${total}) OXY / ADMIN` : 'OXY / ADMIN';
       } catch {}
     };
     tick();
@@ -257,7 +279,7 @@ export default function AdminPage() {
     <div className={`min-h-screen bg-ink text-white ${view === 'cs2shop' || view === 'lis' ? 'lg:h-screen lg:overflow-hidden' : ''}`}>
       {/* desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 border-r border-line bg-panel/50 md:block">
-        <Sidebar view={view} setView={setView} onLogout={doLogout} nav={nav} adminName={adminName} unread={unread} />
+        <Sidebar view={view} setView={setView} onLogout={doLogout} nav={nav} adminName={adminName} unread={unread} newSells={newSells} />
       </aside>
 
       {/* mobile drawer — chapdan sirg'alib chiqadi */}
@@ -273,7 +295,7 @@ export default function AdminPage() {
             drawer ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
-          <Sidebar view={view} setView={setView} onLogout={doLogout} onNav={() => setDrawer(false)} nav={nav} adminName={adminName} unread={unread} />
+          <Sidebar view={view} setView={setView} onLogout={doLogout} onNav={() => setDrawer(false)} nav={nav} adminName={adminName} unread={unread} newSells={newSells} />
         </aside>
       </div>
 
