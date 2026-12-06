@@ -101,13 +101,10 @@ export async function POST(req) {
           kind: 'sell',
           ref: sell.id,
           text:
-            `📦 Skin sotish arizasi #${sell.id}
-` +
-            priced.map((i) => `• ${i.name} — ${i.offer.toFixed(2)}`).join('
-') +
-            `
-Jami: ${sum.toFixed(2)} (${PAYOUT_LABEL[method] || method})
-Admin tez orada siz bilan bog'lanadi.`,
+            `📦 Skin sotish arizasi #${sell.id}\n` +
+            priced.map((i) => `• ${i.name} — $${i.offer.toFixed(2)}`).join('\n') +
+            `\nJami: $${sum.toFixed(2)} (${PAYOUT_LABEL[method] || method})\n` +
+            `Admin tez orada siz bilan bog'lanadi.`,
         }
       );
     } catch (e) {
