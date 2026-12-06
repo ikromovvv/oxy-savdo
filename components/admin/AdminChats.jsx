@@ -180,7 +180,12 @@ export default function AdminChats({ onGo }) {
                 ) : (
                   <div key={m.id} className={`flex ${m.from === 'admin' ? 'justify-end' : 'justify-start'}`}>
                     <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.from === 'admin' ? 'rounded-br-md bg-white text-ink' : 'rounded-bl-md bg-white/10'}`}>
-                      <div className="whitespace-pre-wrap break-words">{m.text}</div>
+                      {m.img && (
+                        <a href={`/api/chat/img/${m.img}`} target="_blank" rel="noreferrer" className="mb-1 block">
+                          <img src={`/api/chat/img/${m.img}`} alt="Rasm" loading="lazy" className="max-h-64 w-full rounded-xl object-cover" />
+                        </a>
+                      )}
+                      {m.text && <div className="whitespace-pre-wrap break-words">{m.text}</div>}
                       <div className={`mt-0.5 text-[10px] ${m.from === 'admin' ? 'text-ink/50' : 'text-white/45'}`}>{timeOf(m.at)}</div>
                     </div>
                   </div>

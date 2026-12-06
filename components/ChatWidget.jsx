@@ -13,6 +13,33 @@ const timeOf = (ts) => {
   }
 };
 
+// Rasmni brauzerda JPEG'ga siqadi (eng uzun tomon 1600px, ~550KB gacha) -> data URL
+async function compressImage(file) {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bmp.width * scale));
+  c.height = Math.max(1, Math.round(bmp.height * scale));
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(bmp, 0, 0, c.width, c.height);
+  let q = 0.82;
+  let blob;
+  for (;;) {
+    blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', q));
+    if (!blob || blob.size <= 550 * 1024 || q <= 0.4) break;
+    q -= 0.1;
+  }
+  if (!blob || blob.size > 650 * 1024) throw new Error('big');
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(fr.result);
+    fr.onerror = reject;
+    fr.readAsDataURL(blob);
+  });
+}
+
 const ChatIcon = (p) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
     <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.3A8 8 0 1 1 21 12Z" />
@@ -29,6 +56,8 @@ export default function ChatWidget() {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState('');
+  const [pending, setPending] = useState(null); // tanlangan rasm (data URL)
+  const fileRef = useRef(null);
   const lastAt = useRef(0);
   const listRef = useRef(null);
   const openRef = useRef(false);
@@ -75,22 +104,40 @@ export default function ChatWidget() {
     return () => window.removeEventListener('oxy:open-chat', h);
   }, []);
 
+  async function pickFile(e) {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setErr('');
+    if (!/^image\//.test(f.type)) {
+      setErr('Faqat rasm yuborish mumkin');
+      return;
+    }
+    try {
+      setPending(await compressImage(f));
+    } catch {
+      setErr("Rasmni tayyorlab bo'lmadi. Boshqa rasm tanlang");
+    }
+  }
+
   async function send(t) {
     const body = String(t ?? text).trim();
-    if (!body || sending) return;
+    const image = typeof t === 'string' ? null : pending;
+    if ((!body && !image) || sending) return;
     setSending(true);
     setErr('');
     try {
       const r = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: body }),
+        body: JSON.stringify({ text: body, ...(image ? { image } : {}) }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(r.status === 429 ? "Juda tez yozyapsiz, biroz kuting" : "Yuborib bo'lmadi, qayta urinib ko'ring");
       lastAt.current = Math.max(lastAt.current, d.message.at);
       setMessages((prev) => [...prev, d.message]);
       setText('');
+      setPending(null);
     } catch (e) {
       setErr(e.message);
     } finally {
@@ -151,7 +198,12 @@ export default function ChatWidget() {
                   ) : (
                     <div key={m.id} className={`flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.from === 'user' ? 'rounded-br-md bg-white text-ink' : 'rounded-bl-md bg-white/10 text-white'}`}>
-                        <div className="whitespace-pre-wrap break-words">{m.text}</div>
+                        {m.img && (
+                          <a href={`/api/chat/img/${m.img}`} target="_blank" rel="noreferrer" className="mb-1 block">
+                            <img src={`/api/chat/img/${m.img}`} alt="Rasm" loading="lazy" className="max-h-56 w-full rounded-xl object-cover" />
+                          </a>
+                        )}
+                        {m.text && <div className="whitespace-pre-wrap break-words">{m.text}</div>}
                         <div className={`mt-0.5 text-[10px] ${m.from === 'user' ? 'text-ink/50' : 'text-white/45'}`}>{timeOf(m.at)}</div>
                       </div>
                     </div>
@@ -175,8 +227,30 @@ export default function ChatWidget() {
                   e.preventDefault();
                   send();
                 }}
-                className="flex items-end gap-2 border-t border-line p-3"
+                className="flex flex-wrap items-end gap-2 border-t border-line p-3"
               >
+                {pending && (
+                  <div className="relative w-full">
+                    <img src={pending} alt="Tanlangan rasm" className="h-20 rounded-xl border border-line object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setPending(null)}
+                      className="ml-2 align-top text-xs text-muted underline hover:text-white"
+                    >
+                      Olib tashlash
+                    </button>
+                  </div>
+                )}
+                <input ref={fileRef} type="file" accept="image/*" onChange={pickFile} className="hidden" />
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  aria-label="Rasm biriktirish (to'lov cheki)"
+                  title="Rasm biriktirish (to'lov cheki)"
+                  className="grid h-10 w-10 flex-none place-items-center rounded-xl border border-line text-white/75 transition hover:border-white/30 hover:text-white"
+                >
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m21 11.5-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2" /></svg>
+                </button>
                 <textarea
                   value={text}
                   onChange={(e) => setText(e.target.value)}
@@ -191,7 +265,7 @@ export default function ChatWidget() {
                   placeholder="Xabar yozing…"
                   className="max-h-28 min-h-[40px] flex-1 resize-none rounded-xl border border-line bg-white/5 px-3 py-2 text-sm outline-none focus:border-white/30"
                 />
-                <button type="submit" disabled={sending || !text.trim()} aria-label="Yuborish" className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white text-ink transition disabled:opacity-40">
+                <button type="submit" disabled={sending || (!text.trim() && !pending)} aria-label="Yuborish" className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white text-ink transition disabled:opacity-40">
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7Z" /></svg>
                 </button>
               </form>

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
-import { addMessage, getMessages, notifyAdmin, MAX_TEXT } from '@/lib/chatStore';
+import { addMessage, getMessages, notifyAdmin, notifyAdminPhoto, saveImage, isJpeg, MAX_TEXT, MAX_IMG_BYTES } from '@/lib/chatStore';
 import { rateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -45,17 +45,42 @@ export async function POST(req) {
     return NextResponse.json({ ok: false, error: 'invalid' }, { status: 400 });
   }
   const text = String(body?.text || '').trim();
-  if (!text || text.length > MAX_TEXT) return NextResponse.json({ ok: false, error: 'invalid' }, { status: 400 });
+  if (text.length > MAX_TEXT) return NextResponse.json({ ok: false, error: 'invalid' }, { status: 400 });
+
+  // rasm (to'lov cheki): brauzer JPEG'ga siqib base64 qilib yuboradi
+  let imgBuf = null;
+  if (body?.image) {
+    const rlImg = await rateLimit(`chatimg:${s.steamid}`, { limit: 6, windowSec: 60 });
+    if (!rlImg.ok) return NextResponse.json({ ok: false, error: 'rate_limited' }, { status: 429 });
+    const b64 = String(body.image).replace(/^data:image\/jpeg;base64,/, '');
+    if (!/^[A-Za-z0-9+/=]+$/.test(b64) || b64.length > Math.ceil((MAX_IMG_BYTES * 4) / 3) + 8) {
+      return NextResponse.json({ ok: false, error: 'bad_image' }, { status: 400 });
+    }
+    imgBuf = Buffer.from(b64, 'base64');
+    if (imgBuf.length > MAX_IMG_BYTES || !isJpeg(imgBuf)) {
+      return NextResponse.json({ ok: false, error: 'bad_image' }, { status: 400 });
+    }
+  }
+  if (!text && !imgBuf) return NextResponse.json({ ok: false, error: 'invalid' }, { status: 400 });
 
   try {
+    const img = imgBuf ? await saveImage(String(s.steamid), imgBuf) : undefined;
     const { message } = await addMessage(
       { steamid: String(s.steamid), name: s.name, avatar: s.avatar },
-      { from: 'user', text }
+      { from: 'user', text, img }
     );
-    // adminga Telegram xabari (bir suhbat uchun 5 daqiqada bir marta)
-    notifyAdmin(`💬 Saytdan yangi xabar\n🎮 ${s.name || s.steamid}\n\n${text.slice(0, 300)}\n\nAdmin panel -> Chat`, {
-      steamid: String(s.steamid),
-    }).catch(() => {});
+    // adminga Telegram xabari: matn — bir suhbat uchun 5 daqiqada bir marta, rasm (chek) — har doim
+    if (imgBuf) {
+      const caption =
+        `🧾 Saytdagi chatdan rasm (to'lov cheki?)\n🎮 ${s.name || s.steamid}` +
+        (text ? `\n\n${text.slice(0, 300)}` : '') +
+        `\n\nAdmin panel -> Chat`;
+      notifyAdminPhoto(imgBuf, caption).catch(() => {});
+    } else {
+      notifyAdmin(`💬 Saytdan yangi xabar\n🎮 ${s.name || s.steamid}\n\n${text.slice(0, 300)}\n\nAdmin panel -> Chat`, {
+        steamid: String(s.steamid),
+      }).catch(() => {});
+    }
     return NextResponse.json({ ok: true, message });
   } catch (e) {
     return NextResponse.json({ ok: false, error: 'failed' }, { status: 500 });
