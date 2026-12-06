@@ -1,0 +1,218 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Icon, Svg } from './ui';
+
+const timeOf = (ts) => {
+  try {
+    const d = new Date(ts);
+    const today = new Date().toDateString() === d.toDateString();
+    return today
+      ? d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+      : d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+};
+
+function Avatar({ t, size = 'h-10 w-10' }) {
+  return t.avatar ? (
+    <img src={t.avatar} alt="" className={`${size} flex-none rounded-xl object-cover`} />
+  ) : (
+    <span className={`${size} grid flex-none place-items-center rounded-xl bg-white/10 text-sm font-bold`}>{(t.name || '?')[0]?.toUpperCase()}</span>
+  );
+}
+
+export default function AdminChats({ onGo }) {
+  const [threads, setThreads] = useState(null);
+  const [active, setActive] = useState(null); // steamid
+  const [messages, setMessages] = useState([]);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [err, setErr] = useState('');
+  const lastAt = useRef(0);
+  const listRef = useRef(null);
+  const activeRef = useRef(null);
+  activeRef.current = active;
+
+  const loadThreads = useCallback(async () => {
+    try {
+      const r = await fetch('/api/admin/chats', { cache: 'no-store' });
+      if (!r.ok) throw new Error();
+      const d = await r.json();
+      setThreads(d.threads || []);
+    } catch {
+      setErr("Suhbatlarni yuklab bo'lmadi");
+    }
+  }, []);
+
+  const loadMessages = useCallback(async (id, reset = false) => {
+    if (!id) return;
+    try {
+      const r = await fetch(`/api/admin/chats?steamid=${id}&after=${reset ? 0 : lastAt.current}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (activeRef.current !== id) return;
+      if (d.messages?.length) {
+        lastAt.current = Math.max(lastAt.current, ...d.messages.map((m) => m.at));
+        setMessages((prev) => {
+          const base = reset ? [] : prev;
+          const seen = new Set(base.map((m) => m.id));
+          return [...base, ...d.messages.filter((m) => !seen.has(m.id))];
+        });
+      } else if (reset) {
+        setMessages([]);
+      }
+    } catch {
+      /* keyingi urinishda */
+    }
+  }, []);
+
+  useEffect(() => {
+    loadThreads();
+    const id = setInterval(loadThreads, 8000);
+    return () => clearInterval(id);
+  }, [loadThreads]);
+
+  useEffect(() => {
+    if (!active) return undefined;
+    lastAt.current = 0;
+    setMessages([]);
+    loadMessages(active, true).then(loadThreads);
+    const id = setInterval(() => loadMessages(active), 4000);
+    return () => clearInterval(id);
+  }, [active, loadMessages, loadThreads]);
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  }, [messages]);
+
+  async function send() {
+    const body = text.trim();
+    if (!body || sending || !active) return;
+    setSending(true);
+    setErr('');
+    try {
+      const r = await fetch('/api/admin/chats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ steamid: active, text: body }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error('send');
+      lastAt.current = Math.max(lastAt.current, d.message.at);
+      setMessages((prev) => [...prev, d.message]);
+      setText('');
+      loadThreads();
+    } catch {
+      setErr("Yuborib bo'lmadi");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const cur = (threads || []).find((t) => t.steamid === active);
+
+  return (
+    <div className="grid h-[calc(100vh-8.5rem)] min-h-[420px] overflow-hidden rounded-2xl border border-line md:grid-cols-[300px_1fr]">
+      {/* suhbatlar ro'yxati */}
+      <div className={`flex min-h-0 flex-col border-line md:border-r ${active ? 'hidden md:flex' : 'flex'}`}>
+        <div className="border-b border-line px-4 py-3 text-xs text-muted">
+          {threads ? `${threads.length} ta suhbat` : 'Yuklanmoqda…'}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {threads && threads.length === 0 && <p className="p-6 text-center text-sm text-muted">Hali xabar yo'q. Foydalanuvchi saytdagi chat tugmasidan yozsa, shu yerda ko'rinadi.</p>}
+          {(threads || []).map((t) => (
+            <button
+              key={t.steamid}
+              onClick={() => setActive(t.steamid)}
+              className={`flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left transition hover:bg-white/[0.04] ${active === t.steamid ? 'bg-white/[0.07]' : ''}`}
+            >
+              <Avatar t={t} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-sm font-semibold">{t.name || t.steamid}</span>
+                  {t.hasSell && <span className="rounded bg-emerald-400/15 px-1.5 text-[10px] font-semibold text-emerald-300">sotish</span>}
+                </div>
+                <div className="truncate text-xs text-muted">{t.lastFrom === 'admin' ? 'Siz: ' : ''}{t.last}</div>
+              </div>
+              <div className="flex flex-col items-end gap-1">
+                <span className="text-[10px] text-muted">{timeOf(t.updatedAt)}</span>
+                {t.unreadAdmin > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">{t.unreadAdmin}</span>}
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* suhbat */}
+      <div className={`min-h-0 flex-col ${active ? 'flex' : 'hidden md:flex'}`}>
+        {!cur ? (
+          <div className="grid flex-1 place-items-center p-6 text-sm text-muted">Suhbatni tanlang</div>
+        ) : (
+          <>
+            <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+              <button onClick={() => setActive(null)} aria-label="Orqaga" className="grid h-8 w-8 place-items-center rounded-lg border border-line md:hidden">
+                <Svg d={Icon.chevron} className="h-4 w-4 rotate-90" />
+              </button>
+              <Avatar t={cur} size="h-9 w-9" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold">{cur.name || cur.steamid}</div>
+                <a href={`https://steamcommunity.com/profiles/${cur.steamid}`} target="_blank" rel="noreferrer" className="text-[11px] text-accent hover:underline">Steam profil ↗</a>
+              </div>
+              {cur.hasSell && (
+                <button onClick={() => onGo?.('sells')} className="rounded-xl border border-emerald-400/40 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-400/10">Sotish arizalari</button>
+              )}
+            </div>
+
+            <div ref={listRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4">
+              {messages.map((m) =>
+                m.from === 'system' ? (
+                  <div key={m.id} className="mx-auto max-w-[90%] rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100">
+                    <div className="whitespace-pre-line">{m.text}</div>
+                    <div className="mt-1 flex items-center gap-3 text-[10px] opacity-70">
+                      <span>{timeOf(m.at)}</span>
+                      {m.kind === 'sell' && <button onClick={() => onGo?.('sells')} className="underline">Arizani ochish</button>}
+                    </div>
+                  </div>
+                ) : (
+                  <div key={m.id} className={`flex ${m.from === 'admin' ? 'justify-end' : 'justify-start'}`}>
+                    <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.from === 'admin' ? 'rounded-br-md bg-white text-ink' : 'rounded-bl-md bg-white/10'}`}>
+                      <div className="whitespace-pre-wrap break-words">{m.text}</div>
+                      <div className={`mt-0.5 text-[10px] ${m.from === 'admin' ? 'text-ink/50' : 'text-white/45'}`}>{timeOf(m.at)}</div>
+                    </div>
+                  </div>
+                )
+              )}
+            </div>
+
+            {err && <p className="px-4 pb-1 text-xs text-rose-400">{err}</p>}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                send();
+              }}
+              className="flex items-end gap-2 border-t border-line p-3"
+            >
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+                rows={1}
+                maxLength={1000}
+                placeholder="Javob yozing…"
+                className="max-h-28 min-h-[40px] flex-1 resize-none rounded-xl border border-line bg-white/5 px-3 py-2 text-sm outline-none focus:border-white/30"
+              />
+              <button type="submit" disabled={sending || !text.trim()} className="btn-primary text-sm disabled:opacity-40">Yuborish</button>
+            </form>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { payoutPercents, payoutPrice } from '@/lib/sellPricing';
 import { createSell, updateSell } from '@/lib/sellStore';
 import { getInventoryWithPrices } from '@/lib/steamInventory';
+import { addMessage } from '@/lib/chatStore';
 
 // Skin sotish ARIZASI: avval saqlanadi (admin panel -> "Sotish arizalari"),
 // keyin Telegram'ga xabar yuboriladi. Balansga pul avtomatik TUSHMAYDI —
@@ -90,6 +91,28 @@ export async function POST(req) {
       sumUzs: Math.round(sum * usdUzs),
       telegram: 'pending',
     });
+
+    // Suhbatga avtomatik xabar: admin chatda "shu odam skin sotyapti" ni ko'radi, foydalanuvchi esa tasdiq oladi
+    try {
+      await addMessage(
+        { steamid: String(session.steamid), name: session.name, avatar: session.avatar },
+        {
+          from: 'system',
+          kind: 'sell',
+          ref: sell.id,
+          text:
+            `📦 Skin sotish arizasi #${sell.id}
+` +
+            priced.map((i) => `• ${i.name} — ${i.offer.toFixed(2)}`).join('
+') +
+            `
+Jami: ${sum.toFixed(2)} (${PAYOUT_LABEL[method] || method})
+Admin tez orada siz bilan bog'lanadi.`,
+        }
+      );
+    } catch (e) {
+      console.error('[sell] chat xabari yozilmadi:', e?.message);
+    }
 
     const lines = priced
       .map((i) => `• ${i.name}${i.exterior ? ` (${i.exterior})` : ''} — $${i.offer.toFixed(2)} (bozor $${i.market.toFixed(2)})`)

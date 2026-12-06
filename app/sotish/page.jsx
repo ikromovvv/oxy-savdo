@@ -123,6 +123,7 @@ export default function SotishPage() {
       });
       if (!res.ok) throw new Error('failed');
       setStep('ok');
+      try { window.dispatchEvent(new Event('oxy:open-chat')); } catch {}
     } catch {
       setStep('err');
     }

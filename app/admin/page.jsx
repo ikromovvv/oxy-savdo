@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon, Svg, inputCls } from '@/components/admin/ui';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 import AdminProducts from '@/components/admin/AdminProducts';
@@ -10,10 +10,14 @@ import AdminCs2shop from '@/components/admin/AdminCs2shop';
 import AdminLis from '@/components/admin/AdminLis';
 import AdminStats from '@/components/admin/AdminStats';
 import AdminSells from '@/components/admin/AdminSells';
+import AdminChats from '@/components/admin/AdminChats';
 import { ToastHost } from '@/components/admin/Toast';
+
+const chatIcon = <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.3A8 8 0 1 1 21 12Z" strokeLinecap="round" strokeLinejoin="round" />;
 
 const NAV = [
   { key: 'dashboard', label: 'Panel', icon: Icon.grid },
+  { key: 'chats', label: 'Chat', icon: chatIcon },
   { key: 'products', label: 'Mahsulotlar', icon: Icon.box },
   { key: 'cs2shop', label: 'cs2shop', icon: Icon.wallet, provider: 'cs2shop' },
   { key: 'lis', label: 'LIS-SKINS', icon: Icon.wallet, provider: 'lis' },
@@ -29,7 +33,7 @@ const STAT_NAV = [
   { key: 'stat_users', label: 'Foydalanuvchilar', icon: Icon.wallet, stat: true },
 ];
 
-function Sidebar({ view, setView, onLogout, onNav, nav = NAV, adminName }) {
+function Sidebar({ view, setView, onLogout, onNav, nav = NAV, adminName, unread = 0 }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center gap-2.5 border-b border-line px-5">
@@ -48,6 +52,9 @@ function Sidebar({ view, setView, onLogout, onNav, nav = NAV, adminName }) {
           >
             <Svg d={n.icon} className="h-4 w-4" />
             {n.label}
+            {n.key === 'chats' && unread > 0 && (
+              <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">{unread}</span>
+            )}
           </button>
         ))}
       </nav>
@@ -83,6 +90,8 @@ export default function AdminPage() {
   const [view, setView] = useState('dashboard');
   const [drawer, setDrawer] = useState(false);
   const [toast, setToast] = useState('');
+  const [unread, setUnread] = useState(0); // chatda o'qilmagan xabarlar
+  const prevUnread = useRef(0);
 
   const flash = (m) => {
     setToast(m);
@@ -103,6 +112,43 @@ export default function AdminPage() {
       .catch(() => {})
       .finally(() => setChecking(false));
   }, []);
+
+  // Chat: yangi xabar kelsa menyuda belgi, sarlavhada son va qisqa signal
+  useEffect(() => {
+    if (!authed || role === 'stats') return undefined;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const r = await fetch('/api/admin/chats', { cache: 'no-store' });
+        if (!r.ok || stop) return;
+        const d = await r.json();
+        const n = d.unread || 0;
+        if (n > prevUnread.current) {
+          try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.frequency.value = 880;
+            g.gain.setValueAtTime(0.08, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
+            o.start();
+            o.stop(ctx.currentTime + 0.4);
+          } catch {}
+        }
+        prevUnread.current = n;
+        setUnread(n);
+        document.title = n > 0 ? `(${n}) OXY / ADMIN` : 'OXY / ADMIN';
+      } catch {}
+    };
+    tick();
+    const id = setInterval(tick, 10000);
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+  }, [authed, role]);
 
   async function doLogin(e) {
     e.preventDefault();
@@ -211,7 +257,7 @@ export default function AdminPage() {
     <div className={`min-h-screen bg-ink text-white ${view === 'cs2shop' || view === 'lis' ? 'lg:h-screen lg:overflow-hidden' : ''}`}>
       {/* desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 border-r border-line bg-panel/50 md:block">
-        <Sidebar view={view} setView={setView} onLogout={doLogout} nav={nav} adminName={adminName} />
+        <Sidebar view={view} setView={setView} onLogout={doLogout} nav={nav} adminName={adminName} unread={unread} />
       </aside>
 
       {/* mobile drawer — chapdan sirg'alib chiqadi */}
@@ -227,7 +273,7 @@ export default function AdminPage() {
             drawer ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
-          <Sidebar view={view} setView={setView} onLogout={doLogout} onNav={() => setDrawer(false)} nav={nav} adminName={adminName} />
+          <Sidebar view={view} setView={setView} onLogout={doLogout} onNav={() => setDrawer(false)} nav={nav} adminName={adminName} unread={unread} />
         </aside>
       </div>
 
@@ -249,6 +295,7 @@ export default function AdminPage() {
             {view === 'lis' && <AdminLis />}
             {view.startsWith('stat_') && <AdminStats view={view} onGo={setView} />}
             {view === 'sells' && <AdminSells />}
+            {view === 'chats' && <AdminChats onGo={setView} />}
           </div>
         </main>
       </div>

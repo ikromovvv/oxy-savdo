@@ -1,0 +1,204 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useStore } from './StoreProvider';
+
+const QUICK = ['Skin sotmoqchiman', "Balans to'ldirmoqchiman", 'Buyurtma haqida savol'];
+const timeOf = (ts) => {
+  try {
+    return new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+};
+
+const ChatIcon = (p) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.3A8 8 0 1 1 21 12Z" />
+    <path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" />
+  </svg>
+);
+
+export default function ChatWidget() {
+  const pathname = usePathname();
+  const { user } = useStore();
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState([]);
+  const [unread, setUnread] = useState(0);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [err, setErr] = useState('');
+  const lastAt = useRef(0);
+  const listRef = useRef(null);
+  const openRef = useRef(false);
+  openRef.current = open;
+
+  const hidden = pathname?.startsWith('/admin') || pathname?.startsWith('/rozigrish/app');
+
+  const poll = useCallback(async () => {
+    try {
+      const r = await fetch(`/api/chat?after=${lastAt.current}${openRef.current ? '&open=1' : ''}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d.messages?.length) {
+        lastAt.current = Math.max(lastAt.current, ...d.messages.map((m) => m.at));
+        setMessages((prev) => {
+          const seen = new Set(prev.map((m) => m.id));
+          return [...prev, ...d.messages.filter((m) => !seen.has(m.id))];
+        });
+      }
+      setUnread(openRef.current ? 0 : d.unread || 0);
+    } catch {
+      /* tarmoq xatosi — keyingi so'rovda qayta uriniladi */
+    }
+  }, []);
+
+  // yopiq: 30 soniyada bir marta (faqat o'qilmaganlar soni), ochiq: 4 soniyada bir marta
+  useEffect(() => {
+    if (!user || hidden) return undefined;
+    poll();
+    const id = setInterval(() => {
+      if (document.visibilityState === 'visible') poll();
+    }, open ? 4000 : 30000);
+    return () => clearInterval(id);
+  }, [user, hidden, open, poll]);
+
+  useEffect(() => {
+    if (open) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  }, [messages, open]);
+
+  // sotish sahifasidan "Chatni ochish" havolasi uchun
+  useEffect(() => {
+    const h = () => setOpen(true);
+    window.addEventListener('oxy:open-chat', h);
+    return () => window.removeEventListener('oxy:open-chat', h);
+  }, []);
+
+  async function send(t) {
+    const body = String(t ?? text).trim();
+    if (!body || sending) return;
+    setSending(true);
+    setErr('');
+    try {
+      const r = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: body }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(r.status === 429 ? "Juda tez yozyapsiz, biroz kuting" : "Yuborib bo'lmadi, qayta urinib ko'ring");
+      lastAt.current = Math.max(lastAt.current, d.message.at);
+      setMessages((prev) => [...prev, d.message]);
+      setText('');
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (hidden) return null;
+
+  return (
+    <>
+      <button
+        onClick={() => setOpen((v) => !v)}
+        aria-label={open ? 'Chatni yopish' : 'Chat'}
+        className="fixed bottom-4 right-4 z-[55] grid h-14 w-14 place-items-center rounded-full border border-white/15 bg-white text-ink shadow-[0_8px_30px_rgba(0,0,0,0.5)] transition hover:scale-105 active:scale-95 sm:bottom-6 sm:right-6"
+      >
+        {open ? (
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        ) : (
+          <ChatIcon className="h-6 w-6" />
+        )}
+        {!open && unread > 0 && (
+          <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">{unread > 9 ? '9+' : unread}</span>
+        )}
+      </button>
+
+      {open && (
+        <div className="fixed inset-x-3 bottom-20 z-[55] flex max-h-[min(560px,calc(100vh-7rem))] flex-col overflow-hidden rounded-3xl border border-line bg-ink shadow-[0_20px_60px_rgba(0,0,0,0.6)] sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[380px]">
+          <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-sm font-bold text-ink">O</span>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold">OXY yordam</div>
+              <div className="text-[11px] text-muted">Admin odatda tez javob beradi</div>
+            </div>
+          </div>
+
+          {!user ? (
+            <div className="grid flex-1 place-items-center p-6 text-center">
+              <div>
+                <p className="text-sm leading-relaxed text-muted">Adminga yozish uchun avval Steam orqali kiring. Parol kerak emas.</p>
+                <a href="/api/auth/steam/login" className="btn-primary mt-4 inline-flex text-sm">Steam orqali kirish</a>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div ref={listRef} className="min-h-[220px] flex-1 space-y-2 overflow-y-auto px-4 py-4">
+                {messages.length === 0 && (
+                  <div className="rounded-2xl bg-white/5 px-3.5 py-2.5 text-sm leading-relaxed text-white/80">
+                    Salom! Skin sotish, balans yoki buyurtma bo'yicha savolingizni yozing. Admin shu yerda javob beradi.
+                  </div>
+                )}
+                {messages.map((m) =>
+                  m.from === 'system' ? (
+                    <div key={m.id} className="rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100">
+                      <div className="whitespace-pre-line">{m.text}</div>
+                      <div className="mt-1 text-[10px] opacity-60">{timeOf(m.at)}</div>
+                    </div>
+                  ) : (
+                    <div key={m.id} className={`flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.from === 'user' ? 'rounded-br-md bg-white text-ink' : 'rounded-bl-md bg-white/10 text-white'}`}>
+                        <div className="whitespace-pre-wrap break-words">{m.text}</div>
+                        <div className={`mt-0.5 text-[10px] ${m.from === 'user' ? 'text-ink/50' : 'text-white/45'}`}>{timeOf(m.at)}</div>
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+
+              {messages.length === 0 && (
+                <div className="flex flex-wrap gap-1.5 px-4 pb-2">
+                  {QUICK.map((q) => (
+                    <button key={q} onClick={() => send(q)} className="rounded-full border border-line px-3 py-1.5 text-xs text-white/80 transition hover:border-white/30 hover:text-white">
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {err && <p className="px-4 pb-1 text-xs text-rose-400">{err}</p>}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  send();
+                }}
+                className="flex items-end gap-2 border-t border-line p-3"
+              >
+                <textarea
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      send();
+                    }
+                  }}
+                  rows={1}
+                  maxLength={1000}
+                  placeholder="Xabar yozing…"
+                  className="max-h-28 min-h-[40px] flex-1 resize-none rounded-xl border border-line bg-white/5 px-3 py-2 text-sm outline-none focus:border-white/30"
+                />
+                <button type="submit" disabled={sending || !text.trim()} aria-label="Yuborish" className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white text-ink transition disabled:opacity-40">
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7Z" /></svg>
+                </button>
+              </form>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
