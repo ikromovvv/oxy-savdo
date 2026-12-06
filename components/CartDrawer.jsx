@@ -307,6 +307,7 @@ export default function CartDrawer() {
                       >
                         {sending ? t('sending') : t('buy_now')}
                       </button>
+                      {/* TODO: Payme/Click ulangach qayta yoqing — balans to'ldirish vaqtincha o'chirilgan
                       {balance != null && (
                         <button
                           onClick={() => window.dispatchEvent(new CustomEvent('oxy:topup'))}
@@ -315,6 +316,7 @@ export default function CartDrawer() {
                           {t('balance_low')} ({formatPrice(balance)}) · {t('balance_topup')}
                         </button>
                       )}
+                      */}
                     </>
                   )}
                 </>

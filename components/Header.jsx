@@ -132,6 +132,7 @@ function ProfileMenu({ onTopUp }) {
               </span>
             )}
           </Link>
+          {/* TODO: Payme/Click ulangach qayta yoqing — balans to'ldirish vaqtincha o'chirilgan
           <button
             onClick={() => {
               setOpen(false);
@@ -142,6 +143,7 @@ function ProfileMenu({ onTopUp }) {
             {t('balance_topup')}
             <Plus className="h-3.5 w-3.5 text-accent" strokeWidth={2.25} />
           </button>
+          */}
           <a href="/api/auth/steam/logout" className={`${item} border-t border-line text-muted`}>
             {t('steam_logout')}
           </a>
@@ -380,6 +382,7 @@ export default function Header() {
                       </span>
                     )}
                   </span>
+                  {/* TODO: Payme/Click ulangach qayta yoqing — balans to'ldirish vaqtincha o'chirilgan
                   <button
                     onClick={() => setTopUp(true)}
                     aria-label={t('balance_topup')}
@@ -387,6 +390,7 @@ export default function Header() {
                   >
                     <Plus className="h-4 w-4" strokeWidth={2.25} />
                   </button>
+                  */}
                 </div>
                 <ProfileMenu onTopUp={() => setTopUp(true)} />
               </>
@@ -445,6 +449,7 @@ export default function Header() {
                   <Wallet className="h-4 w-4 text-accent" strokeWidth={2} />
                   <span className="text-sm font-semibold">{balance == null ? '…' : formatPrice(balance)}</span>
                 </div>
+                {/* TODO: Payme/Click ulangach qayta yoqing — balans to'ldirish vaqtincha o'chirilgan
                 <button
                   onClick={() => {
                     setOpen(false);
@@ -454,6 +459,7 @@ export default function Header() {
                 >
                   {t('balance_topup')}
                 </button>
+                */}
               </div>
             )}
 
