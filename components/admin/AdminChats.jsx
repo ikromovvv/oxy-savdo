@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, Svg } from './ui';
+import OrderSkins from './OrderSkins';
 
 const timeOf = (ts) => {
   try {
@@ -30,6 +31,8 @@ export default function AdminChats({ onGo }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState('');
+  const [skinsRef, setSkinsRef] = useState(null); // katalog oynasi ochilgan buyurtma
+  const closeSkins = useCallback(() => setSkinsRef(null), []);
   const lastAt = useRef(0);
   const listRef = useRef(null);
   const activeRef = useRef(null);
@@ -115,6 +118,8 @@ export default function AdminChats({ onGo }) {
 
   return (
     <div className="grid h-[calc(100vh-8.5rem)] min-h-[420px] overflow-hidden rounded-2xl border border-line md:grid-cols-[300px_1fr]">
+      {skinsRef && <OrderSkins orderRef={skinsRef} onClose={closeSkins} />}
+
       {/* suhbatlar ro'yxati */}
       <div className={`flex min-h-0 flex-col border-line md:border-r ${active ? 'hidden md:flex' : 'flex'}`}>
         <div className="border-b border-line px-4 py-3 text-xs text-muted">
@@ -170,7 +175,23 @@ export default function AdminChats({ onGo }) {
               {messages.map((m) =>
                 m.from === 'system' ? (
                   <div key={m.id} className="mx-auto max-w-[90%] rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100">
-                    <div className="whitespace-pre-line">{m.text}</div>
+                    {m.kind === 'order' && m.ref ? (
+                      <>
+                        {/* uzun ro'yxat qisqartiriladi — to'liq ro'yxat katalog oynasida */}
+                        <div className="whitespace-pre-line">
+                          {m.text.split('\n').slice(0, 6).join('\n')}
+                          {m.text.split('\n').length > 6 ? '\n…' : ''}
+                        </div>
+                        <button
+                          onClick={() => setSkinsRef(m.ref)}
+                          className="mt-2 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-ink hover:bg-white/90"
+                        >
+                          Skinlarni ko'rish
+                        </button>
+                      </>
+                    ) : (
+                      <div className="whitespace-pre-line">{m.text}</div>
+                    )}
                     <div className="mt-1 flex items-center gap-3 text-[10px] opacity-70">
                       <span>{timeOf(m.at)}</span>
                       {m.kind === 'sell' && <button onClick={() => onGo?.('sells')} className="underline">Arizani ochish</button>}
