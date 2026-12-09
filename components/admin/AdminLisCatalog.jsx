@@ -542,7 +542,7 @@ export default function AdminLisCatalog({ onBack }) {
                             )}
                           </div>
                           <div className="-mt-5 mb-1 flex">
-                            <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-ink shadow-lg">{usd(it.price)}</span>
+                            <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-ink shadow-lg" title="LIS-SKINS narxi (tannarx)"><span className="mr-1 text-[10px] font-semibold text-ink/50">LIS</span>{usd(it.price)}</span>
                             {!afford && <span className="ml-2 self-center text-[10px] font-semibold uppercase tracking-wide text-amber-300">Balans yetmaydi</span>}
                             <button
                               type="button"
@@ -561,7 +561,13 @@ export default function AdminLisCatalog({ onBack }) {
                           </div>
                         </div>
                         <div className="flex flex-1 flex-col px-3 pb-3 pt-1">
-                          <div className="mb-1 text-[11px] font-medium text-white/60">{uzs(it.price, data.usdUzs)}</div>
+                          {it.siteUsd != null ? (
+                            <div className="mb-1 text-[11px] font-medium text-emerald-300" title="Saytda mijozga ko'rinadigan narx">
+                              Saytda {usd(it.siteUsd)} <span className="text-white/60">(+{usd(it.siteUsd - it.price)}) · {uzs(it.siteUsd, data.usdUzs)}</span>
+                            </div>
+                          ) : (
+                            <div className="mb-1 text-[11px] font-medium text-white/60">Saytda sotilmaydi (qulfsiz yo&apos;q) · {uzs(it.price, data.usdUzs)}</div>
+                          )}
                           <div className="text-sm font-semibold leading-snug">{it.baseName}</div>
                           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
                             <span>{int(it.count)} ta mavjud</span>

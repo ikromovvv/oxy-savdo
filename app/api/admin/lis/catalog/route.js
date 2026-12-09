@@ -4,6 +4,8 @@ import { fetchLisShortList } from '@/lib/lisCatalog';
 import { queryLisList } from '@/lib/lisAdminCatalog';
 import { getSkinMeta } from '@/lib/skinImages';
 import { getFavorites } from '@/lib/lisFavorites';
+import { sellPrice } from '@/lib/pricing';
+import { getPriceOverrides } from '@/lib/priceOverrides';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,9 +48,12 @@ export async function GET(req) {
 
     // faqat sahifadagi kartalar uchun rasm / rariteti
     const meta = await getSkinMeta([...new Set(res.items.map((i) => i.baseName))]).catch(() => ({}));
+    // saytdagi (mijoz ko'radigan) narx — faqat qulfsiz nusxa sotiladi
+    const ov = await getPriceOverrides().catch(() => ({}));
     const items = res.items.map((i) => {
       const m = meta[i.baseName] || {};
-      return { ...i, image: m.image || null, rarity: m.rarity || null, rarityColor: m.rarityColor || null };
+      const siteUsd = i.unlocked ? sellPrice({ costUsd: i.price, marketHashName: i.name }, ov).sellUsd : null;
+      return { ...i, siteUsd, image: m.image || null, rarity: m.rarity || null, rarityColor: m.rarityColor || null };
     });
 
     const usdUzs = Number(process.env.USD_UZS) || 12700;
