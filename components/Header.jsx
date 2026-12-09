@@ -7,6 +7,7 @@ import { useStore } from './StoreProvider';
 import { LANGS } from '@/lib/i18n';
 import { formatPrice } from '@/lib/products';
 import { site } from '@/lib/site';
+import { CHARITY } from '@/lib/charity';
 import OxyLogo from './OxyLogo';
 import Select from './Select';
 import TopUpModal from './TopUpModal';
@@ -70,7 +71,7 @@ function MoreMenu({ links, isActive, label }) {
 
 // Foydalanuvchi menyusi (avatar + dropdown): buyurtmalar, saqlangan, balans, chiqish
 function ProfileMenu({ onTopUp }) {
-  const { t, user, favoritesCount } = useStore();
+  const { t, lang, user, favoritesCount } = useStore();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -124,6 +125,9 @@ function ProfileMenu({ onTopUp }) {
           </Link>
           <Link href="/pul-ishlash" onClick={() => setOpen(false)} className={item}>
             {t('nav_earn')}
+          </Link>
+          <Link href="/hayriya" onClick={() => setOpen(false)} className={item}>
+            {(CHARITY[lang] || CHARITY.uz).label}
           </Link>
           <Link href="/saqlangan" onClick={() => setOpen(false)} className={item}>
             {t('saved_title')}
@@ -478,6 +482,15 @@ export default function Header() {
                 {l.label}
               </Link>
             ))}
+            {user && (
+              <Link
+                href="/hayriya"
+                onClick={() => setOpen(false)}
+                className="rounded-xl px-3 py-3 text-[15px] text-white/85 transition hover:bg-white/5 hover:text-white"
+              >
+                {(CHARITY[lang] || CHARITY.uz).label}
+              </Link>
+            )}
             <Link
               href="/saqlangan"
               onClick={() => setOpen(false)}
