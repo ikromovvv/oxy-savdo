@@ -295,6 +295,30 @@ export default function HomeLanding() {
           </div>
         </Reveal>
 
+        {/* telefonda: skinlar gorizontal aylanadigan qator */}
+        {hero.length > 0 && (
+          <div className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 lg:hidden">
+            {hero.map((p) => {
+              const r = rarityInfo(p);
+              return (
+                <Link key={p.id} href={`/mahsulot/${p.id}`} className="relative w-40 flex-none snap-start overflow-hidden rounded-2xl border border-line bg-panel/90">
+                  <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24" style={glow(r.color)} />
+                  <div className="relative grid h-24 place-items-center px-2 pt-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.image} alt={p.name} className="max-h-full max-w-full object-contain" />
+                  </div>
+                  <div className="h-[2px]" style={{ background: r.color }} />
+                  <div className="px-3 pb-2.5 pt-2">
+                    <div className="truncate text-[11px] text-muted">{String(p.name).split(' | ')[0]}</div>
+                    <div className="truncate text-sm font-semibold">{String(p.name).split(' | ').slice(1).join(' | ')}</div>
+                    <div className="text-sm font-bold">{formatPrice(p.price)}</div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+
         {/* qalqib turuvchi skinlar (faqat katta ekranda) */}
         <div className="relative hidden h-[560px] lg:block" aria-hidden>
           <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.07] blur-[100px]" />
