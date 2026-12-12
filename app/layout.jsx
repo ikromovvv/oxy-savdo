@@ -9,6 +9,7 @@ import IntroLoader from '@/components/IntroLoader';
 import Tracker from '@/components/Tracker';
 import ChatWidget from '@/components/ChatWidget';
 import Snow from '@/components/Snow';
+import PageTransition from '@/components/PageTransition';
 import { organizationLd, websiteLd } from '@/lib/seo';
 
 const SITE_URL = (
@@ -87,6 +88,7 @@ export default function RootLayout({ children }) {
           <CartDrawer />
           <ChatWidget />
           <Snow />
+          <PageTransition />
         </StoreProvider>
       </body>
     </html>
