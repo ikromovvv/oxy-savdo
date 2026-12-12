@@ -1,10 +1,38 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useStore } from './StoreProvider';
 
 const QUICK = ['Skin sotmoqchiman', "Balans to'ldirmoqchiman", 'Buyurtma haqida savol'];
+// Buyurtma xabaridagi "• Nomi × 1 — narx" qatorlari: nomi bosilsa skin sahifasiga o'tadi
+const hrefOf = (it) => (it.kind === 'tgskin' ? `/telegram-skinlar/${encodeURIComponent(it.id)}` : `/mahsulot/${encodeURIComponent(it.id)}`);
+function OrderText({ m, onGo }) {
+  const lines = String(m.text || '').split('\n');
+  let idx = -1;
+  return (
+    <div className="whitespace-pre-line">
+      {lines.map((ln, i) => {
+        if (!ln.startsWith('• ')) return <div key={i}>{ln}</div>;
+        idx += 1;
+        const it = m.items?.[idx];
+        const name = ln.slice(2).split(' × ')[0];
+        const href = it ? hrefOf(it) : `/skinlar?q=${encodeURIComponent(name)}`;
+        return (
+          <div key={i}>
+            •{' '}
+            <Link href={href} onClick={onGo} className="underline decoration-emerald-300/40 underline-offset-2 hover:decoration-emerald-200">
+              {name}
+            </Link>
+            {ln.slice(2 + name.length)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 const timeOf = (ts) => {
   try {
     return new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -152,7 +180,7 @@ export default function ChatWidget() {
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Chatni yopish' : 'Chat'}
-        className="fixed bottom-4 right-4 z-[55] grid h-14 w-14 place-items-center rounded-full border border-white/15 bg-white text-ink shadow-[0_8px_30px_rgba(0,0,0,0.5)] transition hover:scale-105 active:scale-95 sm:bottom-6 sm:right-6"
+        className={`${!open && unread > 0 ? 'chat-fab-ring ' : ''}fixed bottom-4 right-4 z-[55] grid h-14 w-14 place-items-center rounded-full border border-white/15 bg-white text-ink shadow-[0_8px_30px_rgba(0,0,0,0.5)] transition hover:scale-105 active:scale-95 sm:bottom-6 sm:right-6`}
       >
         {open ? (
           <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -165,7 +193,7 @@ export default function ChatWidget() {
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 bottom-20 z-[55] flex max-h-[min(560px,calc(100vh-7rem))] flex-col overflow-hidden rounded-3xl border border-line bg-ink shadow-[0_20px_60px_rgba(0,0,0,0.6)] sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[380px]">
+        <div className="chat-panel-in fixed inset-x-3 bottom-20 z-[55] flex max-h-[min(560px,calc(100vh-7rem))] flex-col overflow-hidden rounded-3xl border border-line bg-ink shadow-[0_20px_60px_rgba(0,0,0,0.6)] sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[380px]">
           <div className="flex items-center gap-3 border-b border-line px-4 py-3">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-sm font-bold text-ink">O</span>
             <div className="min-w-0 flex-1">
@@ -191,12 +219,12 @@ export default function ChatWidget() {
                 )}
                 {messages.map((m) =>
                   m.from === 'system' ? (
-                    <div key={m.id} className="rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100">
-                      <div className="whitespace-pre-line">{m.text}</div>
+                    <div key={m.id} className="chat-msg-in rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100">
+                      {m.kind === 'order' ? <OrderText m={m} onGo={() => setOpen(false)} /> : <div className="whitespace-pre-line">{m.text}</div>}
                       <div className="mt-1 text-[10px] opacity-60">{timeOf(m.at)}</div>
                     </div>
                   ) : (
-                    <div key={m.id} className={`flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}`}>
+                    <div key={m.id} className={`chat-msg-in flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.from === 'user' ? 'rounded-br-md bg-white text-ink' : 'rounded-bl-md bg-white/10 text-white'}`}>
                         {m.img && (
                           <a href={`/api/chat/img/${m.img}`} target="_blank" rel="noreferrer" className="mb-1 block">

@@ -8,6 +8,7 @@ import TgWebApp from '@/components/TgWebApp';
 import IntroLoader from '@/components/IntroLoader';
 import Tracker from '@/components/Tracker';
 import ChatWidget from '@/components/ChatWidget';
+import Snow from '@/components/Snow';
 import { organizationLd, websiteLd } from '@/lib/seo';
 
 const SITE_URL = (
@@ -85,6 +86,7 @@ export default function RootLayout({ children }) {
           </div>
           <CartDrawer />
           <ChatWidget />
+          <Snow />
         </StoreProvider>
       </body>
     </html>

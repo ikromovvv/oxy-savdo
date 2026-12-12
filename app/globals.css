@@ -360,3 +360,24 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 
 /* Telegram Mini App (/rozigrish/app): sayt sarlavhasi va pastki qismi kerak emas */
 .tg-mini header, .tg-mini footer, .tg-mini .grid-bg { display: none; }
+
+/* Support chat animatsiyalari */
+@keyframes chatPanelIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes chatMsgIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes chatFabRing {
+  0% { box-shadow: 0 8px 30px rgba(0,0,0,0.5), 0 0 0 0 rgba(244,63,94,0.55); }
+  70% { box-shadow: 0 8px 30px rgba(0,0,0,0.5), 0 0 0 16px rgba(244,63,94,0); }
+  100% { box-shadow: 0 8px 30px rgba(0,0,0,0.5), 0 0 0 0 rgba(244,63,94,0); }
+}
+.chat-panel-in { transform-origin: bottom right; animation: chatPanelIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.chat-msg-in { animation: chatMsgIn 0.25s ease-out both; }
+.chat-fab-ring { animation: chatFabRing 1.8s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .chat-panel-in, .chat-msg-in, .chat-fab-ring { animation: none; }
+}
