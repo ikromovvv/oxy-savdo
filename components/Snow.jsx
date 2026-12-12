@@ -1,6 +1,6 @@
 'use client';
 
-// Qor animatsiyasi (yangi yil kayfiyati): yengil canvas, bosishlarga xalaqit bermaydi.
+// Qor animatsiyasi (yangi yil kayfiyati): fon qatlamida (kartalar orqasida), yengil canvas, bosishlarga xalaqit bermaydi.
 // Tizimda "harakatni kamaytirish" yoqilgan bo'lsa, sahifa yashirin bo'lsa yoki admin/mini-ilovada ishlamaydi.
 
 import { useEffect, useRef } from 'react';
@@ -26,7 +26,7 @@ export default function Snow() {
       x: Math.random() * w,
       y: initial ? Math.random() * h : -10,
       r: 1 + Math.random() * 2.8,
-      v: 0.5 + Math.random() * 1.3,
+      v: 0.25 + Math.random() * 0.65,
       sway: Math.random() * Math.PI * 2,
       amp: 0.2 + Math.random() * 0.6,
     });
@@ -48,7 +48,7 @@ export default function Snow() {
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       for (const f of flakes) {
         f.y += f.v;
-        f.sway += 0.01;
+        f.sway += 0.006;
         f.x += Math.sin(f.sway) * f.amp;
         if (f.y > h + 5) Object.assign(f, make(false));
         ctx.beginPath();
@@ -74,5 +74,5 @@ export default function Snow() {
   }, [off]);
 
   if (off) return null;
-  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-[30]" />;
+  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-[1]" />;
 }
