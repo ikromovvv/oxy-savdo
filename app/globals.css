@@ -389,3 +389,20 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .chat-fab:hover {
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), 0 0 0 5px rgba(255, 255, 255, 0.1), 0 0 36px rgba(255, 255, 255, 0.32), inset 0 -2px 6px rgba(0, 0, 0, 0.12);
 }
+
+/* Bosh sahifa (landing) animatsiyalari */
+@keyframes homePop { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes homeFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@keyframes homeShimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+.home-pop { animation: homePop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.home-float-a { animation: homeFloat 7s ease-in-out infinite; }
+.home-float-b { animation: homeFloat 8.5s ease-in-out -2s infinite; }
+.home-float-c { animation: homeFloat 6.5s ease-in-out -4s infinite; }
+.home-shimmer {
+  background: linear-gradient(100deg, rgba(255,255,255,0.03) 30%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.03) 70%);
+  background-size: 200% 100%;
+  animation: homeShimmer 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-pop, .home-float-a, .home-float-b, .home-float-c, .home-shimmer { animation: none; }
+}

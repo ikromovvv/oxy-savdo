@@ -99,7 +99,7 @@ async function getSkins(query, limit) {
   return { total: d.total || 0, items: Array.isArray(d.items) ? d.items : [] };
 }
 
-function Skin({ p, pcs }) {
+function Skin({ p, pcs, i = 0 }) {
   const r = rarityInfo(p);
   const w = wearInfo(p.wear);
   const parts = String(p.name || '').split(' | ');
@@ -108,14 +108,16 @@ function Skin({ p, pcs }) {
   return (
     <Link
       href={`/mahsulot/${p.id}`}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-panel transition duration-300 hover:-translate-y-0.5 hover:border-white/25 hover:shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
+      style={{ animationDelay: `${i * 45}ms` }}
+      className="home-pop group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-panel transition duration-300 hover:-translate-y-1 hover:border-white/30 hover:shadow-[0_16px_44px_rgba(0,0,0,0.5)]"
     >
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-32 opacity-70 transition duration-300 group-hover:opacity-100" style={glow(r.color)} />
       <div className="relative px-3 pt-2.5">
         {w && <span className={`text-[11px] font-bold ${WEAR_COLOR[w.key] || 'text-white/60'}`}>{w.key}</span>}
         <div className="grid h-24 place-items-center sm:h-28">
           {p.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.image} alt={p.name} loading="lazy" className="max-h-full max-w-full object-contain transition duration-300 group-hover:scale-105" />
+            <img src={p.image} alt={p.name} loading="lazy" className="max-h-full max-w-full object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.5)] transition duration-300 group-hover:-rotate-2 group-hover:scale-110" />
           ) : null}
         </div>
         {p.count > 0 && <span className="absolute bottom-1 right-3 text-[11px] text-white/55">{num(p.count)} {pcs}</span>}
@@ -128,6 +130,40 @@ function Skin({ p, pcs }) {
       </div>
     </Link>
   );
+}
+
+// raritet rangidagi yumshoq nur (skin rasmi orqasida)
+const glow = (color) => ({ background: `radial-gradient(60% 70% at 50% 55%, ${color}38, transparent 72%)` });
+
+// raqam ko'rinishga kelganda 0 dan sanab chiqadi
+function CountUp({ value, suffix = '' }) {
+  const [v, setV] = useState(0);
+  const [el, setEl] = useState(null);
+  useEffect(() => {
+    if (!el || !(value > 0)) return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setV(value);
+      return undefined;
+    }
+    let raf = 0;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      const t0 = performance.now();
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / 1300);
+        setV(Math.round(value * (1 - Math.pow(1 - k, 3))));
+        if (k < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [el, value]);
+  return <span ref={setEl}>{value > 0 ? `${num(v)}${suffix}` : '—'}</span>;
 }
 
 function Pill({ children }) {
@@ -207,11 +243,12 @@ export default function HomeLanding() {
     return (
       <Link
         href={`/skinlar?type=${type}`}
-        className={`group relative flex flex-col justify-end overflow-hidden rounded-2xl border border-line bg-panel transition hover:border-white/25 ${big ? 'min-h-[200px] sm:min-h-[240px]' : 'min-h-[130px]'}`}
+        className={`group relative flex flex-col justify-end overflow-hidden rounded-2xl border border-line bg-panel transition duration-300 hover:-translate-y-0.5 hover:border-white/30 ${big ? 'min-h-[200px] sm:min-h-[240px]' : 'min-h-[130px]'}`}
       >
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_80%_50%,rgba(255,255,255,0.07),transparent_70%)] transition duration-300 group-hover:bg-[radial-gradient(60%_80%_at_80%_50%,rgba(255,255,255,0.13),transparent_70%)]" />
         {c?.image && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={c.image} alt="" loading="lazy" className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 object-contain opacity-95 transition duration-300 group-hover:scale-105 ${big ? 'h-[85%] max-w-[55%]' : 'h-[70%] max-w-[50%]'}`} />
+          <img src={c.image} alt="" loading="lazy" className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 object-contain opacity-95 drop-shadow-[0_10px_18px_rgba(0,0,0,0.55)] transition duration-500 group-hover:-translate-y-[55%] group-hover:scale-105 group-hover:-rotate-3 ${big ? 'h-[85%] max-w-[55%]' : 'h-[70%] max-w-[50%]'}`} />
         )}
         <span className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-white/10 text-white/80 transition group-hover:bg-white group-hover:text-ink">
           <ArrowRight className="h-4 w-4" />
@@ -228,11 +265,16 @@ export default function HomeLanding() {
     <>
       {/* HERO */}
       <section className="container-site grid items-center gap-10 py-10 lg:min-h-[640px] lg:grid-cols-[1.05fr_1fr] lg:py-16">
-        <Reveal>
-          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-panel/70 px-3 py-1.5 text-xs text-white/80">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            {L.pill}
-          </span>
+        <Reveal stagger y={22}>
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-panel/70 px-3 py-1.5 text-xs text-white/80">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative h-2 w-2 rounded-full bg-emerald-400" />
+              </span>
+              {L.pill}
+            </span>
+          </div>
           <h2 className="mt-6 text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
             <span className="bg-gradient-to-b from-white to-zinc-400 bg-clip-text text-transparent">{L.h1a}</span>
             <br />
@@ -241,8 +283,8 @@ export default function HomeLanding() {
           <p className="mt-5 text-xl text-white/85 sm:text-2xl">{L.sub}</p>
           <p className="mt-4 max-w-lg text-base leading-relaxed text-muted sm:text-lg">{L.desc}</p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Link href="/skinlar" className="btn-primary px-7 py-3.5">
-              {L.open} <ArrowRight className="h-4 w-4" />
+            <Link href="/skinlar" className="btn-primary group px-7 py-3.5">
+              {L.open} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
             <Link href="/sotish" className="btn-ghost px-7 py-3.5">{L.sell}</Link>
           </div>
@@ -255,6 +297,7 @@ export default function HomeLanding() {
 
         {/* qalqib turuvchi skinlar (faqat katta ekranda) */}
         <div className="relative hidden h-[560px] lg:block" aria-hidden>
+          <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.07] blur-[100px]" />
           <div
             className="absolute inset-0 grid grid-cols-3 gap-4"
             style={{
@@ -265,11 +308,13 @@ export default function HomeLanding() {
           >
             {cols.map((col, ci) => (
               <div key={ci} className="flex flex-col gap-4" style={{ transform: `translateY(${[0, 56, -24][ci]}px)` }}>
+                <div className={`flex flex-col gap-4 ${['home-float-a', 'home-float-b', 'home-float-c'][ci]}`}>
                 {col.map((p) => {
                   const r = rarityInfo(p);
                   return (
-                    <div key={p.id} className="overflow-hidden rounded-2xl border border-line bg-panel/90">
-                      <div className="grid h-28 place-items-center px-2 pt-2">
+                    <div key={p.id} className="relative overflow-hidden rounded-2xl border border-line bg-panel/90">
+                      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28" style={glow(r.color)} />
+                      <div className="relative grid h-28 place-items-center px-2 pt-2">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={p.image} alt="" className="max-h-full max-w-full object-contain" />
                       </div>
@@ -282,6 +327,7 @@ export default function HomeLanding() {
                     </div>
                   );
                 })}
+                </div>
               </div>
             ))}
           </div>
@@ -290,12 +336,13 @@ export default function HomeLanding() {
 
       {/* STATISTIKA */}
       <section className="container-site">
+        <Reveal y={24}>
         <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-line bg-panel/70 lg:grid-cols-4">
           {[
-            [total > 0 ? `${num(Math.floor(total / 1000) * 1000)}+` : '—', L.s1],
-            ['2', L.s2],
-            [minPrice > 0 ? num(minPrice) : '—', L.s3],
-            ['7', L.s4],
+            [<CountUp key="a" value={Math.floor(total / 1000) * 1000} suffix="+" />, L.s1],
+            [<CountUp key="b" value={2} />, L.s2],
+            [<CountUp key="c" value={minPrice} />, L.s3],
+            [<CountUp key="d" value={7} />, L.s4],
           ].map(([big, small], i) => (
             <div key={i} className="border-line p-5 sm:p-6 [&:nth-child(odd)]:border-r [&:nth-child(-n+2)]:border-b lg:[&:nth-child(-n+2)]:border-b-0 lg:border-r lg:last:border-r-0">
               <div className="text-3xl font-extrabold tracking-tight sm:text-4xl">{big}</div>
@@ -303,11 +350,12 @@ export default function HomeLanding() {
             </div>
           ))}
         </div>
+        </Reveal>
       </section>
 
       {/* MASHHUR SKINLAR */}
       <section className="container-site pt-16">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <Reveal y={24} className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="label">{L.popKicker}</span>
             <h2 className="mt-2 text-3xl font-bold tracking-tight">{L.popTitle}</h2>
@@ -323,18 +371,18 @@ export default function HomeLanding() {
               </button>
             ))}
           </div>
-        </div>
+        </Reveal>
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {popular === null
-            ? Array.from({ length: 12 }).map((_, i) => <div key={i} className="h-[13.5rem] animate-pulse rounded-2xl border border-line bg-white/[0.04]" />)
-            : popular.map((p) => <Skin key={p.id} p={p} pcs={L.pcs} />)}
+            ? Array.from({ length: 12 }).map((_, i) => <div key={i} className="h-[13.5rem] home-shimmer rounded-2xl border border-line" />)
+            : popular.map((p, i) => <Skin key={`${tab}-${p.id}`} p={p} pcs={L.pcs} i={i} />)}
         </div>
       </section>
 
       {/* KATEGORIYALAR */}
       <section className="container-site py-16">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <Reveal y={24} className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="label">{L.catKicker}</span>
             <h2 className="mt-2 text-3xl font-bold tracking-tight">{L.catTitle}</h2>
@@ -342,17 +390,19 @@ export default function HomeLanding() {
           <Link href="/skinlar" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/85 hover:text-white">
             {L.all} <ArrowRight className="h-4 w-4" />
           </Link>
-        </div>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <Cat type="knife" big />
-          <Cat type="gloves" big />
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Cat type="rifle" />
-          <Cat type="pistol" />
-          <Cat type="smg" />
-          <Cat type="heavy" />
-        </div>
+        </Reveal>
+        <Reveal y={28} className="mt-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Cat type="knife" big />
+            <Cat type="gloves" big />
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Cat type="rifle" />
+            <Cat type="pistol" />
+            <Cat type="smg" />
+            <Cat type="heavy" />
+          </div>
+        </Reveal>
       </section>
     </>
   );
