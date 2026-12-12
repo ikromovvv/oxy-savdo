@@ -25,8 +25,8 @@ export default function Snow() {
     const make = (initial) => ({
       x: Math.random() * w,
       y: initial ? Math.random() * h : -10,
-      r: 0.8 + Math.random() * 2.2,
-      v: 0.35 + Math.random() * 0.9,
+      r: 1 + Math.random() * 2.8,
+      v: 0.5 + Math.random() * 1.3,
       sway: Math.random() * Math.PI * 2,
       amp: 0.2 + Math.random() * 0.6,
     });
@@ -39,13 +39,13 @@ export default function Snow() {
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.min(70, Math.round((w * h) / 22000));
+      const n = Math.min(180, Math.round((w * h) / 8000));
       flakes = Array.from({ length: n }, () => make(true));
     };
 
     const tick = () => {
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
       for (const f of flakes) {
         f.y += f.v;
         f.sway += 0.01;

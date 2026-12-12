@@ -14,6 +14,16 @@ function OrderText({ m, onGo }) {
   return (
     <div className="whitespace-pre-line">
       {lines.map((ln, i) => {
+        if (i === 0 && m.ref) {
+          // sarlavha ("Buyurtma OXY-...") — bosilsa profildagi buyurtmalarim sahifasi ochiladi
+          return (
+            <div key={i}>
+              <Link href="/buyurtmalarim" onClick={onGo} className="font-semibold underline decoration-emerald-300/40 underline-offset-2 hover:decoration-emerald-200">
+                {ln}
+              </Link>
+            </div>
+          );
+        }
         if (!ln.startsWith('• ')) return <div key={i}>{ln}</div>;
         idx += 1;
         const it = m.items?.[idx];
@@ -221,6 +231,11 @@ export default function ChatWidget() {
                   m.from === 'system' ? (
                     <div key={m.id} className="chat-msg-in rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100">
                       {m.kind === 'order' ? <OrderText m={m} onGo={() => setOpen(false)} /> : <div className="whitespace-pre-line">{m.text}</div>}
+                      {m.kind === 'order' && (
+                        <Link href="/buyurtmalarim" onClick={() => setOpen(false)} className="mt-2 inline-block rounded-lg border border-emerald-300/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-300/10">
+                          Buyurtmalarimni ochish
+                        </Link>
+                      )}
                       <div className="mt-1 text-[10px] opacity-60">{timeOf(m.at)}</div>
                     </div>
                   ) : (
