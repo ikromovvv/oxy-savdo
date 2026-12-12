@@ -119,6 +119,7 @@ export function StoreProvider({ children }) {
           qty <= 0 ? p.filter((x) => x.id !== id) : p.map((x) => (x.id === id ? { ...x, qty: x.listingId ? 1 : qty } : x))
         ),
       clear: () => setItems([]),
+      removeMany: (ids) => setItems((p) => p.filter((x) => !ids.includes(x.id))),
       count: items.reduce((s, x) => s + x.qty, 0),
       total: items.reduce((s, x) => s + x.qty * x.price, 0),
       cartOpen,

@@ -26,7 +26,14 @@ function Thumb({ it }) {
 }
 
 export default function CartDrawer() {
-  const { t, items, remove, setQty, total, count, cartOpen, setCartOpen, clear, user, balance, wallet, refreshBalance } = useStore();
+  const { t, items: allItems, remove, removeMany, setQty, cartOpen, setCartOpen, clear, user, balance, wallet, refreshBalance } = useStore();
+  // sotilib ketgan (mavjud bo'lmagan) skinlar savatda alohida "Sotilgan" bo'limida turadi
+  // va buyurtmaga / jami summaga kirmaydi — tanlangan skinlar bilan aralashmaydi.
+  const [soldIds, setSoldIds] = useState([]);
+  const items = allItems.filter((x) => !soldIds.includes(x.id));
+  const soldItems = allItems.filter((x) => soldIds.includes(x.id));
+  const total = items.reduce((s, x) => s + x.qty * x.price, 0);
+  const count = items.reduce((s, x) => s + x.qty, 0);
   const [step, setStep] = useState('cart'); // cart | form | ok | err
   const [form, setForm] = useState({ name: '', phone: '', tg: '', note: '', tradeUrl: '' });
   const [sending, setSending] = useState(false);
@@ -58,6 +65,28 @@ export default function CartDrawer() {
       if (v && isValidTradeUrl(v)) setForm((f) => (f.tradeUrl ? f : { ...f, tradeUrl: v }));
     } catch {}
   }, [tradeKey]);
+
+  // savat ochilganda skinlar hali sotuvdami — serverdan so'raymiz
+  const checkKey = allItems.map((x) => x.id).join('|');
+  useEffect(() => {
+    if (!cartOpen || !allItems.some((x) => x.kind === 'skin' || x.kind === 'tgskin')) {
+      setSoldIds([]);
+      return undefined;
+    }
+    let alive = true;
+    fetch('/api/cart/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: allItems.map((x) => ({ id: x.id, kind: x.kind, lisId: x.lisId })) }),
+    })
+      .then((r) => r.json())
+      .then((d) => alive && d?.ok && setSoldIds(d.unavailable || []))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartOpen, checkKey]);
 
   // ochilganda sirg'alib chiqadi
   useLayoutEffect(() => {
@@ -114,7 +143,9 @@ export default function CartDrawer() {
       if (tradeKey && isValidTradeUrl(form.tradeUrl)) {
         try { localStorage.setItem(tradeKey, form.tradeUrl); } catch {}
       }
-      clear();
+      // faqat sotib olingan skinlar savatdan chiqadi; sotilgan (mavjud emas) bandlar qoladi
+      if (soldItems.length) removeMany(items.map((x) => x.id));
+      else clear();
 
       // to'lov linki bo'lsa — to'lovga yo'naltiramiz
       if (data.payUrl) {
@@ -172,7 +203,7 @@ export default function CartDrawer() {
         {step === 'cart' && (
           <>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-2">
-              {items.length === 0 ? (
+              {allItems.length === 0 ? (
                 <div className="grid place-items-center gap-3 py-14 text-center">
                   <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/[0.05] text-muted">
                     <ShoppingCart className="h-6 w-6" strokeWidth={2} />
@@ -181,6 +212,7 @@ export default function CartDrawer() {
                 </div>
               ) : (
                 <>
+                  {items.length > 0 && (<>
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/[0.04] px-4 py-3">
                     <span className="whitespace-nowrap text-base font-semibold">
                       {count} {t('cart_items')}
@@ -225,6 +257,33 @@ export default function CartDrawer() {
                       </li>
                     ))}
                   </ul>
+                  </>)}
+
+                  {soldItems.length > 0 && (
+                    <div className="mt-5">
+                      <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-amber-300">
+                        Sotilgan · mavjud emas ({soldItems.length})
+                      </div>
+                      <ul className="space-y-2">
+                        {soldItems.map((it) => (
+                          <li key={it.id} className="flex items-center gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/[0.04] p-3 opacity-80">
+                            <div className="grayscale"><Thumb it={it} /></div>
+                            <div className="min-w-0 flex-1">
+                              <div className="line-clamp-2 text-sm font-medium leading-snug text-white/70">{it.name}</div>
+                              <div className="mt-1 text-[11px] text-amber-300">Bu skin sotilib ketdi. Buyurtmaga kirmaydi.</div>
+                            </div>
+                            <button
+                              aria-label="remove"
+                              onClick={() => remove(it.id)}
+                              className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-white/[0.07] text-white/80 transition hover:bg-rose-500/20 hover:text-rose-300"
+                            >
+                              <Trash2 className="h-[18px] w-[18px]" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </>
               )}
             </div>
