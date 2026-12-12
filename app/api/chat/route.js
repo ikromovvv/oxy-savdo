@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { addMessage, getMessages, notifyAdmin, notifyAdminPhoto, saveImage, isJpeg, MAX_TEXT, MAX_IMG_BYTES } from '@/lib/chatStore';
 import { rateLimit } from '@/lib/rateLimit';
+import { getOrder } from '@/lib/orderStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,16 @@ export async function GET(req) {
       side: 'user',
       markRead: url.searchParams.get('open') === '1',
     });
+    // eski buyurtma xabarlarida skin ID'lari saqlanmagan — buyurtmadan olib, skin sahifasiga havola qilamiz
+    for (const m of messages) {
+      if (m.kind !== 'order' || m.items || !m.ref) continue;
+      try {
+        const order = await getOrder(m.ref);
+        if (order && String(order.steam?.steamid) === String(s.steamid)) {
+          m.items = (order.items || []).map((i) => ({ id: i.id, kind: i.kind, name: i.name }));
+        }
+      } catch {}
+    }
     return NextResponse.json({ ok: true, messages, unread });
   } catch (e) {
     return NextResponse.json({ ok: false, error: 'failed' }, { status: 500 });
