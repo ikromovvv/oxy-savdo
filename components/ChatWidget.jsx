@@ -79,9 +79,11 @@ async function compressImage(file) {
 }
 
 const ChatIcon = (p) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
-    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.3A8 8 0 1 1 21 12Z" />
-    <path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" />
+  <svg viewBox="0 0 24 24" {...p}>
+    <path fill="currentColor" d="M12 2.5c5.25 0 9.5 3.9 9.5 8.75S17.25 20 12 20c-1.1 0-2.15-.17-3.12-.49l-3.9 1.95c-.5.25-1.05-.2-.9-.74l.95-3.46C3.6 15.8 2.5 13.6 2.5 11.25 2.5 6.4 6.75 2.5 12 2.5Z" />
+    <circle cx="8.2" cy="11.2" r="1.3" fill="#fff" />
+    <circle cx="12" cy="11.2" r="1.3" fill="#fff" />
+    <circle cx="15.8" cy="11.2" r="1.3" fill="#fff" />
   </svg>
 );
 
@@ -190,12 +192,15 @@ export default function ChatWidget() {
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Chatni yopish' : 'Chat'}
-        className={`${!open && unread > 0 ? 'chat-fab-ring ' : ''}fixed bottom-4 right-4 z-[55] grid h-14 w-14 place-items-center rounded-full border border-white/15 bg-white text-ink shadow-[0_8px_30px_rgba(0,0,0,0.5)] transition hover:scale-105 active:scale-95 sm:bottom-6 sm:right-6`}
+        className={`${!open && unread > 0 ? 'chat-fab-ring ' : ''}chat-fab fixed bottom-4 right-4 z-[55] flex h-14 items-center justify-center gap-2 rounded-full border border-white/60 bg-gradient-to-b from-white to-zinc-200 text-ink transition duration-200 hover:-translate-y-0.5 active:scale-95 sm:bottom-6 sm:right-6 ${open ? 'w-14' : 'w-14 sm:w-auto sm:pl-4 sm:pr-5'}`}
       >
         {open ? (
           <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
         ) : (
-          <ChatIcon className="h-6 w-6" />
+          <>
+            <ChatIcon className="h-7 w-7" />
+            <span className="hidden text-sm font-semibold sm:inline">Yordam</span>
+          </>
         )}
         {!open && unread > 0 && (
           <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">{unread > 9 ? '9+' : unread}</span>
