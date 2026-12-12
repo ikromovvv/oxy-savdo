@@ -1,7 +1,7 @@
 import BuyCatalogHome from '@/components/BuyCatalogHome';
 
 export const metadata = {
-  title: 'CS2 skinlar',
+  title: "CS2 skinlar katalogi — narxlar so'mda",
   description:
     "CS2 skinlarini so'mda sotib oling: Payme yoki Click bilan to'lang, skin Steam trade orqali yetkaziladi.",
   alternates: { canonical: '/skinlar' },

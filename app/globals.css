@@ -417,3 +417,9 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 @media (prefers-reduced-motion: reduce) {
   .home-col { animation: none; }
 }
+
+/* Telefon: gorizontal avtomatik aylanuvchi skin qatori */
+@keyframes homeMarquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.home-marquee-track { animation: homeMarquee 40s linear infinite; will-change: transform; }
+.home-marquee:active .home-marquee-track, .home-marquee:hover .home-marquee-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .home-marquee-track { animation: none; } .home-marquee { overflow-x: auto; } }

@@ -295,27 +295,36 @@ export default function HomeLanding() {
           </div>
         </Reveal>
 
-        {/* telefonda: skinlar gorizontal aylanadigan qator */}
+        {/* telefonda: skinlar gorizontal avtomatik aylanadi (teginganda to'xtaydi) */}
         {hero.length > 0 && (
-          <div className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 lg:hidden">
-            {hero.map((p) => {
-              const r = rarityInfo(p);
-              return (
-                <Link key={p.id} href={`/mahsulot/${p.id}`} className="relative w-40 flex-none snap-start overflow-hidden rounded-2xl border border-line bg-panel/90">
-                  <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24" style={glow(r.color)} />
-                  <div className="relative grid h-24 place-items-center px-2 pt-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.image} alt={p.name} className="max-h-full max-w-full object-contain" />
-                  </div>
-                  <div className="h-[2px]" style={{ background: r.color }} />
-                  <div className="px-3 pb-2.5 pt-2">
-                    <div className="truncate text-[11px] text-muted">{String(p.name).split(' | ')[0]}</div>
-                    <div className="truncate text-sm font-semibold">{String(p.name).split(' | ').slice(1).join(' | ')}</div>
-                    <div className="text-sm font-bold">{formatPrice(p.price)}</div>
-                  </div>
-                </Link>
-              );
-            })}
+          <div className="home-marquee -mx-5 overflow-hidden pb-2 lg:hidden">
+            <div className="home-marquee-track flex w-max gap-3 pl-3">
+              {[0, 1].flatMap((k) =>
+                hero.map((p) => {
+                  const r = rarityInfo(p);
+                  return (
+                    <Link
+                      key={`${p.id}-${k}`}
+                      href={`/mahsulot/${p.id}`}
+                      tabIndex={k ? -1 : 0}
+                      className="relative w-40 flex-none overflow-hidden rounded-2xl border border-line bg-panel/90"
+                    >
+                      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24" style={glow(r.color)} />
+                      <div className="relative grid h-24 place-items-center px-2 pt-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={p.image} alt={k ? '' : p.name} className="max-h-full max-w-full object-contain" />
+                      </div>
+                      <div className="h-[2px]" style={{ background: r.color }} />
+                      <div className="px-3 pb-2.5 pt-2">
+                        <div className="truncate text-[11px] text-muted">{String(p.name).split(' | ')[0]}</div>
+                        <div className="truncate text-sm font-semibold">{String(p.name).split(' | ').slice(1).join(' | ')}</div>
+                        <div className="text-sm font-bold">{formatPrice(p.price)}</div>
+                      </div>
+                    </Link>
+                  );
+                })
+              )}
+            </div>
           </div>
         )}
 
