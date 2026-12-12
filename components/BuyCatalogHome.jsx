@@ -90,6 +90,8 @@ export default function BuyCatalogHome() {
   // qidiruv header'dagi maydondan keladi (URL ?q= yoki 'oxy:search' hodisasi)
   useEffect(() => {
     setQuery(new URLSearchParams(window.location.search).get('q') || '');
+    const ty = new URLSearchParams(window.location.search).get('type');
+    if (ty && weaponTypeLabels.some((w) => w.slug === ty)) setWeaponType(ty);
     const h = (e) => setQuery(String(e.detail ?? ''));
     window.addEventListener('oxy:search', h);
     return () => window.removeEventListener('oxy:search', h);
