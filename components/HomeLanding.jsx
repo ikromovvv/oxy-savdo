@@ -193,8 +193,8 @@ export default function HomeLanding() {
         const picked = [];
         for (const s of items) {
           seen[s.weaponType] = (seen[s.weaponType] || 0) + 1;
-          if (seen[s.weaponType] <= 2 && s.image) picked.push(s);
-          if (picked.length >= 9) break;
+          if (seen[s.weaponType] <= 3 && s.image) picked.push(s);
+          if (picked.length >= 12) break;
         }
         setHero(picked);
       })
@@ -236,7 +236,7 @@ export default function HomeLanding() {
     };
   }, []);
 
-  const cols = useMemo(() => [hero.slice(0, 3), hero.slice(3, 6), hero.slice(6, 9)], [hero]);
+  const cols = useMemo(() => [hero.slice(0, 4), hero.slice(4, 8), hero.slice(8, 12)], [hero]);
 
   const Cat = ({ type, big }) => {
     const c = cats[type];
@@ -319,38 +319,48 @@ export default function HomeLanding() {
           </div>
         )}
 
-        {/* qalqib turuvchi skinlar (faqat katta ekranda) */}
-        <div className="relative hidden h-[560px] lg:block" aria-hidden>
+        {/* aylanib turuvchi skinlar (faqat katta ekranda): ustunlar navbat bilan tepaga / pastga siljiydi, sichqoncha borganda to'xtaydi */}
+        <div className="home-hero-vis relative hidden h-[560px] lg:block">
           <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.07] blur-[100px]" />
           <div
-            className="absolute inset-0 grid grid-cols-3 gap-4"
+            className="absolute inset-0 grid grid-cols-3 gap-4 overflow-hidden"
             style={{
               transform: 'perspective(1400px) rotateY(-16deg) rotateX(6deg) rotateZ(2deg)',
-              maskImage: 'linear-gradient(to bottom, transparent 0%, #000 14%, #000 78%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 14%, #000 78%, transparent 100%)',
+              maskImage: 'linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%)',
+              WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%)',
             }}
           >
             {cols.map((col, ci) => (
-              <div key={ci} className="flex flex-col gap-4" style={{ transform: `translateY(${[0, 56, -24][ci]}px)` }}>
-                <div className={`flex flex-col gap-4 ${['home-float-a', 'home-float-b', 'home-float-c'][ci]}`}>
-                {col.map((p) => {
-                  const r = rarityInfo(p);
-                  return (
-                    <div key={p.id} className="relative overflow-hidden rounded-2xl border border-line bg-panel/90">
-                      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28" style={glow(r.color)} />
-                      <div className="relative grid h-28 place-items-center px-2 pt-2">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.image} alt="" className="max-h-full max-w-full object-contain" />
-                      </div>
-                      <div className="h-[2px]" style={{ background: r.color }} />
-                      <div className="px-3 pb-2.5 pt-2">
-                        <div className="truncate text-[11px] text-muted">{String(p.name).split(' | ')[0]}</div>
-                        <div className="truncate text-sm font-semibold">{String(p.name).split(' | ').slice(1).join(' | ')}</div>
-                        <div className="text-sm font-bold">{formatPrice(p.price)}</div>
-                      </div>
-                    </div>
-                  );
-                })}
+              <div key={ci} className="relative">
+                <div
+                  className={`home-col ${ci === 1 ? 'home-col-down' : 'home-col-up'}`}
+                  style={{ animationDuration: `${[32, 38, 35][ci]}s` }}
+                >
+                  {[0, 1].flatMap((k) =>
+                    col.map((p) => {
+                      const r = rarityInfo(p);
+                      return (
+                        <Link
+                          key={`${p.id}-${k}`}
+                          href={`/mahsulot/${p.id}`}
+                          tabIndex={k ? -1 : 0}
+                          className="relative mb-4 block overflow-hidden rounded-2xl border border-line bg-panel/90 transition hover:border-white/30"
+                        >
+                          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28" style={glow(r.color)} />
+                          <div className="relative grid h-28 place-items-center px-2 pt-2">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={p.image} alt={k ? '' : p.name} className="max-h-full max-w-full object-contain" />
+                          </div>
+                          <div className="h-[2px]" style={{ background: r.color }} />
+                          <div className="px-3 pb-2.5 pt-2">
+                            <div className="truncate text-[11px] text-muted">{String(p.name).split(' | ')[0]}</div>
+                            <div className="truncate text-sm font-semibold">{String(p.name).split(' | ').slice(1).join(' | ')}</div>
+                            <div className="text-sm font-bold">{formatPrice(p.price)}</div>
+                          </div>
+                        </Link>
+                      );
+                    })
+                  )}
                 </div>
               </div>
             ))}

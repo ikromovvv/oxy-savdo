@@ -406,3 +406,14 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 @media (prefers-reduced-motion: reduce) {
   .home-pop, .home-float-a, .home-float-b, .home-float-c, .home-shimmer { animation: none; }
 }
+
+/* Hero: aylanib turuvchi skin ustunlari (1-ustun tepaga, 2-ustun pastga, 3-ustun tepaga) */
+@keyframes homeColUp { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@keyframes homeColDown { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+.home-col { will-change: transform; animation-timing-function: linear; animation-iteration-count: infinite; }
+.home-col-up { animation-name: homeColUp; }
+.home-col-down { animation-name: homeColDown; }
+.home-hero-vis:hover .home-col { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .home-col { animation: none; }
+}
