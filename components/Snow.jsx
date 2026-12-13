@@ -25,10 +25,10 @@ export default function Snow() {
     const make = (initial) => ({
       x: Math.random() * w,
       y: initial ? Math.random() * h : -10,
-      r: 1 + Math.random() * 2.8,
-      v: 0.25 + Math.random() * 0.65,
+      r: 0.7 + Math.random() * 1.6,
+      v: 0.12 + Math.random() * 0.3,
       sway: Math.random() * Math.PI * 2,
-      amp: 0.2 + Math.random() * 0.6,
+      amp: 0.1 + Math.random() * 0.3,
     });
 
     const resize = () => {
@@ -48,7 +48,7 @@ export default function Snow() {
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       for (const f of flakes) {
         f.y += f.v;
-        f.sway += 0.006;
+        f.sway += 0.003;
         f.x += Math.sin(f.sway) * f.amp;
         if (f.y > h + 5) Object.assign(f, make(false));
         ctx.beginPath();

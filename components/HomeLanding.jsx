@@ -272,7 +272,7 @@ export default function HomeLanding() {
 
   useEffect(() => {
     if (!ready) return undefined;
-    const t = setTimeout(() => setCta(true), (baseDelay + 3.9) * 1000);
+    const t = setTimeout(() => setCta(true), (baseDelay + 2.7) * 1000);
     return () => clearTimeout(t);
   }, [ready, baseDelay]);
 
@@ -390,7 +390,7 @@ export default function HomeLanding() {
     };
   }, []);
 
-  const cols = useMemo(() => [hero.slice(0, 4), hero.slice(4, 8), hero.slice(8, 12)], [hero]);
+  const orbit = useMemo(() => hero.slice(0, 8), [hero]);
 
   const Cat = ({ type, big }) => {
     const c = cats[type];
@@ -449,115 +449,56 @@ export default function HomeLanding() {
           </div>
         </Reveal>
 
-        {/* telefonda: skinlar gorizontal avtomatik aylanadi (teginganda to'xtaydi) */}
-        {hero.length > 0 && (
-          <div className={`home-marquee -mx-5 overflow-hidden pb-2 lg:hidden ${ready ? 'hatch-go' : 'hatch-wait'}`} style={{ '--hb': `${baseDelay}s` }}>
-            <div className="home-marquee-track flex w-max gap-3 pl-3">
-              {[0, 1].flatMap((k) =>
-                hero.map((p, ri) => {
+        {/* bitta tuxum -> 3D shar, ichida skinlar aylanadi */}
+        <div
+          className={`globe-stage ${ready ? 'hatch-go' : 'hatch-wait'}`}
+          style={{ '--hb': `${baseDelay}s`, '--hd': '0s' }}
+        >
+          <Egg color="#ffffff" />
+          <div className="globe">
+            <div className="globe-wire" aria-hidden>
+              <i /><i /><i />
+            </div>
+            <div className="globe-tilt">
+              <div className="globe-orbit">
+                {orbit.map((p, i) => {
                   const r = rarityInfo(p);
                   return (
                     <Link
-                      key={`${p.id}-${k}`}
+                      key={p.id}
                       href={`/mahsulot/${p.id}`}
-                      tabIndex={k ? -1 : 0}
-                      className="relative block w-40 flex-none"
-                      style={{ '--hd': `${Math.min(ri, 5) * 0.14}s` }}
+                      aria-label={p.name}
+                      className="globe-card"
+                      style={{ '--i': i, '--n': orbit.length, '--rc': r.color }}
                     >
-                      <Egg color={r.color} />
-                      <div className="home-hatch-card overflow-hidden rounded-2xl border border-line bg-panel/90">
-                      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24" style={glow(r.color)} />
-                      <div className="relative grid h-24 place-items-center px-2 pt-2">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.image} alt={k ? '' : p.name} className="max-h-full max-w-full object-contain" />
-                      </div>
-                      <div className="h-[2px]" style={{ background: r.color }} />
-                      <div className="px-3 pb-2.5 pt-2">
-                        <div className="truncate text-[11px] text-muted">{String(p.name).split(' | ')[0]}</div>
-                        <div className="truncate text-sm font-semibold">{String(p.name).split(' | ').slice(1).join(' | ')}</div>
-                        <div className="text-sm font-bold">{formatPrice(p.price)}</div>
-                      </div>
-                      </div>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.image} alt="" draggable={false} />
                     </Link>
                   );
-                })
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* aylanib turuvchi skinlar (faqat katta ekranda): ustunlar navbat bilan tepaga / pastga siljiydi, sichqoncha borganda to'xtaydi */}
-        <div className={`home-hero-vis relative hidden h-[560px] lg:block ${ready ? 'hatch-go' : 'hatch-wait'}`} style={{ '--hb': `${baseDelay}s` }}>
-          <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.07] blur-[100px]" />
-          <div
-            className="absolute inset-0 grid grid-cols-3 gap-4 overflow-hidden"
-            style={{
-              transform: 'perspective(1400px) rotateY(-16deg) rotateX(6deg) rotateZ(2deg)',
-              maskImage: 'linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%)',
-            }}
-          >
-            {cols.map((col, ci) => (
-              <div key={ci} className="relative">
-                <div
-                  className={`home-col ${ci === 1 ? 'home-col-down' : 'home-col-up'}`}
-                  style={{ animationDuration: `${[32, 38, 35][ci]}s` }}
-                >
-                  {[0, 1].flatMap((k) =>
-                    col.map((p, ri) => {
-                      const r = rarityInfo(p);
-                      return (
-                        <Link
-                          key={`${p.id}-${k}`}
-                          href={`/mahsulot/${p.id}`}
-                          tabIndex={k ? -1 : 0}
-                          className="group relative mb-4 block"
-                          style={{ '--hd': `${(ri * 3 + ci) * 0.16}s` }}
-                          onMouseMove={(e) => tiltMove(e)}
-                          onMouseLeave={tiltLeave}
-                        >
-                          <Egg color={r.color} />
-                          <div className="home-hatch-card overflow-hidden rounded-2xl border border-line bg-panel/90 transition hover:border-white/30">
-                          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28" style={glow(r.color)} />
-                          <div className="relative grid h-28 place-items-center px-2 pt-2">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={p.image} alt={k ? '' : p.name} className="max-h-full max-w-full object-contain transition duration-300 group-hover:-translate-y-1 group-hover:scale-110 group-hover:-rotate-3" />
-                          </div>
-                          <div className="h-[2px]" style={{ background: r.color }} />
-                          <div className="px-3 pb-2.5 pt-2">
-                            <div className="truncate text-[11px] text-muted">{String(p.name).split(' | ')[0]}</div>
-                            <div className="truncate text-sm font-semibold">{String(p.name).split(' | ').slice(1).join(' | ')}</div>
-                            <div className="text-sm font-bold">{formatPrice(p.price)}</div>
-                          </div>
-                          <HoverInfo p={p} pcs={L.pcs} />
-                          </div>
-                        </Link>
-                      );
-                    })
-                  )}
-                </div>
+                })}
               </div>
-            ))}
+            </div>
+            <div className="globe-glass" aria-hidden />
           </div>
         </div>
       </section>
 
       {/* STATISTIKA */}
-      <section className="container-site">
+      <section className="mt-10 border-y border-line bg-white/[0.025]">
         <Reveal y={24}>
-        <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-line bg-panel/70 lg:grid-cols-4">
-          {[
-            [<CountUp key="a" value={Math.floor(total / 1000) * 1000} suffix="+" />, L.s1],
-            [<CountUp key="b" value={2} />, L.s2],
-            [<CountUp key="c" value={minPrice} />, L.s3],
-            [<CountUp key="d" value={7} />, L.s4],
-          ].map(([big, small], i) => (
-            <div key={i} className="border-line p-5 sm:p-6 [&:nth-child(odd)]:border-r [&:nth-child(-n+2)]:border-b lg:[&:nth-child(-n+2)]:border-b-0 lg:border-r lg:last:border-r-0">
-              <div className="text-3xl font-extrabold tracking-tight sm:text-4xl">{big}</div>
-              <div className="mt-1 text-sm text-muted">{small}</div>
-            </div>
-          ))}
-        </div>
+          <div className="container-site grid grid-cols-2 gap-x-4 gap-y-8 py-9 text-center lg:grid-cols-4 lg:py-10">
+            {[
+              [<CountUp key="a" value={Math.floor(total / 1000) * 1000} suffix="+" />, L.s1],
+              [<CountUp key="b" value={2} />, L.s2],
+              [<CountUp key="c" value={minPrice} />, L.s3],
+              [<CountUp key="d" value={7} />, L.s4],
+            ].map(([big, small], i) => (
+              <div key={i}>
+                <div className="text-4xl font-extrabold tracking-tight sm:text-5xl">{big}</div>
+                <div className="mt-1.5 text-xs text-muted sm:text-sm">{small}</div>
+              </div>
+            ))}
+          </div>
         </Reveal>
       </section>
 
