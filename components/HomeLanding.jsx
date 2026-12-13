@@ -390,7 +390,7 @@ export default function HomeLanding() {
     };
   }, []);
 
-  const orbit = useMemo(() => hero.slice(0, 8), [hero]);
+  const orbit = useMemo(() => hero.slice(0, 12), [hero]);
 
   const Cat = ({ type, big }) => {
     const c = cats[type];
@@ -456,8 +456,11 @@ export default function HomeLanding() {
         >
           <Egg color="#ffffff" />
           <div className="globe">
-            <div className="globe-wire" aria-hidden>
-              <i /><i /><i />
+            <div className="globe-ball" aria-hidden>
+              <div className="globe-wire">
+                <i /><i /><i />
+              </div>
+              <div className="globe-glass" />
             </div>
             <div className="globe-tilt">
               <div className="globe-orbit">
@@ -478,7 +481,6 @@ export default function HomeLanding() {
                 })}
               </div>
             </div>
-            <div className="globe-glass" aria-hidden />
           </div>
         </div>
       </section>
