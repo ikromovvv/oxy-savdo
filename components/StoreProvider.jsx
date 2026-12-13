@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { t as translate, isLang } from '@/lib/i18n';
 import { playSfx } from '@/lib/sfx';
+import { trackClicks, flyToCart } from '@/lib/fx';
 
 const StoreCtx = createContext(null);
 
@@ -16,6 +17,8 @@ export function StoreProvider({ children }) {
   const [userLoading, setUserLoading] = useState(true);
   const [balance, setBalance] = useState(null); // null = noma'lum / kirmagan
   const [wallet, setWallet] = useState({ real: 0, demo: 0, payable: 0 });
+
+  useEffect(() => trackClicks(), []);
 
   useEffect(() => {
     try {
@@ -76,6 +79,7 @@ export function StoreProvider({ children }) {
   const value = useMemo(() => {
     const add = (product, qty = 1) => {
       playSfx('add');
+      flyToCart(product.image);
       return setItems((prev) => {
         const i = prev.findIndex((x) => x.id === product.id);
         if (i > -1 && (product.kind === 'tgskin' || product.listingId)) return prev; // yagona nusxa

@@ -6,6 +6,7 @@ import { useStore } from '@/components/StoreProvider';
 import { formatPrice } from '@/lib/products';
 import { site } from '@/lib/site';
 import { Check, X, Hourglass } from '@/components/icons';
+import Celebrate from '@/components/Celebrate';
 
 export default function PaymentReturnPage({ params }) {
   const { t, refreshBalance } = useStore();
@@ -82,6 +83,13 @@ export default function PaymentReturnPage({ params }) {
 
   return (
     <section className="container-site flex min-h-[70vh] items-center justify-center py-16">
+      {paid && !loading && !notFound && (
+        <Celebrate
+          id={ref}
+          title={deposit ? t('deposit_done') : "Skin yo'lda!"}
+          text={deposit ? '' : "To'lov qabul qilindi"}
+        />
+      )}
       <div className="card w-full max-w-md p-8 text-center">
         <span className="label">OXY / {t('checkout')}</span>
 

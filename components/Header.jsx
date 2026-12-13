@@ -363,6 +363,7 @@ export default function Header() {
 
             <button
               onClick={() => setCartOpen(true)}
+              data-cart-btn
               aria-label={t('cart')}
               className="relative grid h-10 w-10 place-items-center rounded-xl bg-accent text-ink transition hover:brightness-95 hover:shadow-[0_0_18px_rgba(255,255,255,0.35)]"
             >

@@ -4,12 +4,13 @@
 // Barcha ma'lumot /api/skins dan (CDN keshlangan) olinadi.
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from './StoreProvider';
 import Reveal from './Reveal';
 import { ArrowRight } from './icons';
 import { formatPrice } from '@/lib/products';
 import { rarityInfo, wearInfo } from '@/lib/skinMeta';
+import { WEAR_TIERS } from '@/lib/skinMeta';
 import { pick } from '@/lib/i18n';
 
 const TXT = {
@@ -93,6 +94,40 @@ const TAB_QUERY = [
 ];
 const WEAR_COLOR = { FN: 'text-emerald-400', MW: 'text-lime-400', FT: 'text-yellow-400', WW: 'text-orange-400', BS: 'text-rose-400' };
 
+// Kursor bo'yicha og'ish (faqat sichqoncha bor qurilmalarda ishlaydi)
+function tiltMove(e, lift = 0) {
+  const el = e.currentTarget;
+  const r = el.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width - 0.5;
+  const py = (e.clientY - r.top) / r.height - 0.5;
+  el.style.transition = 'transform 90ms linear';
+  el.style.transform = `perspective(700px) translateY(${lift}px) rotateX(${(-py * 11).toFixed(2)}deg) rotateY(${(px * 13).toFixed(2)}deg)`;
+}
+function tiltLeave(e) {
+  const el = e.currentTarget;
+  el.style.transition = 'transform 450ms cubic-bezier(.2,.8,.2,1)';
+  el.style.transform = '';
+}
+
+// Hoverda pastdan chiqadigan tafsilot paneli: wear, rarity, mavjud soni
+function HoverInfo({ p, pcs }) {
+  const r = rarityInfo(p);
+  const w = wearInfo(p.wear);
+  const wearName = w ? WEAR_TIERS.find((x) => x.key === w.key)?.name : null;
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] translate-y-full border-t border-white/10 bg-black/85 px-3 py-2 text-[11px] leading-snug backdrop-blur transition duration-300 group-hover:translate-y-0"
+    >
+      <div className="flex items-center gap-1.5 font-semibold" style={{ color: r.color }}>
+        <span className="h-1.5 w-1.5 rounded-full" style={{ background: r.color }} />
+        {r.label}
+      </div>
+      <div className="mt-0.5 text-white/75">{[wearName, p.count > 0 ? `${num(p.count)} ${pcs}` : null].filter(Boolean).join(' · ')}</div>
+    </div>
+  );
+}
+
 async function getSkins(query, limit) {
   const r = await fetch(`/api/skins?availability=unlocked&limit=${limit}&${query}`);
   const d = await r.json();
@@ -109,7 +144,10 @@ function Skin({ p, pcs, i = 0 }) {
     <Link
       href={`/mahsulot/${p.id}`}
       style={{ animationDelay: `${i * 45}ms` }}
-      className="home-pop group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-panel transition duration-300 hover:-translate-y-1 hover:border-white/30 hover:shadow-[0_16px_44px_rgba(0,0,0,0.5)]"
+      data-pop-card={i === 0 ? 'first' : undefined}
+      onMouseMove={(e) => tiltMove(e, -4)}
+      onMouseLeave={tiltLeave}
+      className="home-pop group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-panel transition-[border-color,box-shadow] duration-300 hover:border-white/30 hover:shadow-[0_16px_44px_rgba(0,0,0,0.5)]"
     >
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-32 opacity-70 transition duration-300 group-hover:opacity-100" style={glow(r.color)} />
       <div className="relative px-3 pt-2.5">
@@ -128,6 +166,7 @@ function Skin({ p, pcs, i = 0 }) {
         <div className="truncate text-sm font-semibold">{name}</div>
         <div className="mt-1.5 text-sm font-bold">{formatPrice(p.price)}</div>
       </div>
+      <HoverInfo p={p} pcs={pcs} />
     </Link>
   );
 }
@@ -210,6 +249,8 @@ export default function HomeLanding() {
   const [cats, setCats] = useState({}); // type -> { image, min }
   const [ready, setReady] = useState(false); // hero skinlar + rasmlar to'liq yuklandi VA intro pardasi ochildi
   const [baseDelay, setBaseDelay] = useState(0.1);
+  const popRef = useRef(null);
+  const droppedRef = useRef(false);
   const [cta, setCta] = useState(false); // tuxumlar tugagach tugma yaltiraydi
 
   const markReady = () => {
@@ -271,6 +312,54 @@ export default function HomeLanding() {
       alive = false;
     };
   }, []);
+
+  // Mashhur skinlar ko'ringanda: birinchi skin tepadan uchib tushib, o'z joyiga qo'nadi
+  useEffect(() => {
+    const grid = popRef.current;
+    if (!grid || !popular || !popular.length || droppedRef.current) return undefined;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting) || droppedRef.current) return;
+        droppedRef.current = true;
+        io.disconnect();
+        requestAnimationFrame(() => {
+          const card = grid.querySelector('[data-pop-card="first"]');
+          const img = card?.querySelector('img');
+          if (!img) return;
+          const to = img.getBoundingClientRect();
+          if (to.width < 10) return;
+          const fly = document.createElement('img');
+          fly.src = img.currentSrc || img.src;
+          fly.alt = '';
+          Object.assign(fly.style, { position: 'fixed', left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px`, objectFit: 'contain', zIndex: 60, pointerEvents: 'none', willChange: 'transform', filter: 'drop-shadow(0 18px 24px rgba(0,0,0,.6))' });
+          const dx = innerWidth / 2 - (to.left + to.width / 2);
+          const dy = -(to.top + to.height + 40);
+          img.style.visibility = 'hidden';
+          document.body.appendChild(fly);
+          const done = () => {
+            fly.remove();
+            img.style.visibility = '';
+          };
+          fly
+            .animate(
+              [
+                { transform: `translate(${dx}px, ${dy}px) rotate(-28deg) scale(2.2)`, opacity: 0 },
+                { transform: `translate(${dx * 0.5}px, ${dy * 0.35}px) rotate(14deg) scale(1.6)`, opacity: 1, offset: 0.35 },
+                { transform: 'translate(0,0) rotate(-6deg) scale(1.15)', opacity: 1, offset: 0.78 },
+                { transform: 'translate(0,0) rotate(0) scale(1)', opacity: 1 },
+              ],
+              { duration: 1100, easing: 'cubic-bezier(.3,.7,.3,1)', delay: 150, fill: 'backwards' }
+            )
+            .addEventListener('finish', done);
+          setTimeout(done, 2000); // zaxira
+        });
+      },
+      { threshold: 0.35 }
+    );
+    io.observe(grid);
+    return () => io.disconnect();
+  }, [popular]);
 
   // mashhur skinlar (tab bo'yicha)
   useEffect(() => {
@@ -422,15 +511,17 @@ export default function HomeLanding() {
                           key={`${p.id}-${k}`}
                           href={`/mahsulot/${p.id}`}
                           tabIndex={k ? -1 : 0}
-                          className="relative mb-4 block"
+                          className="group relative mb-4 block"
                           style={{ '--hd': `${(ri * 3 + ci) * 0.16}s` }}
+                          onMouseMove={(e) => tiltMove(e)}
+                          onMouseLeave={tiltLeave}
                         >
                           <Egg color={r.color} />
                           <div className="home-hatch-card overflow-hidden rounded-2xl border border-line bg-panel/90 transition hover:border-white/30">
                           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28" style={glow(r.color)} />
                           <div className="relative grid h-28 place-items-center px-2 pt-2">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={p.image} alt={k ? '' : p.name} className="max-h-full max-w-full object-contain" />
+                            <img src={p.image} alt={k ? '' : p.name} className="max-h-full max-w-full object-contain transition duration-300 group-hover:-translate-y-1 group-hover:scale-110 group-hover:-rotate-3" />
                           </div>
                           <div className="h-[2px]" style={{ background: r.color }} />
                           <div className="px-3 pb-2.5 pt-2">
@@ -438,6 +529,7 @@ export default function HomeLanding() {
                             <div className="truncate text-sm font-semibold">{String(p.name).split(' | ').slice(1).join(' | ')}</div>
                             <div className="text-sm font-bold">{formatPrice(p.price)}</div>
                           </div>
+                          <HoverInfo p={p} pcs={L.pcs} />
                           </div>
                         </Link>
                       );
@@ -489,7 +581,7 @@ export default function HomeLanding() {
           </div>
         </Reveal>
 
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div ref={popRef} className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {popular === null
             ? Array.from({ length: 12 }).map((_, i) => <div key={i} className="h-[13.5rem] home-shimmer rounded-2xl border border-line" />)
             : popular.map((p, i) => <Skin key={`${tab}-${p.id}`} p={p} pcs={L.pcs} i={i} />)}
