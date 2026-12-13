@@ -462,3 +462,34 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
   .home-egg { display: none; }
   .hatch-wait .home-hatch-card, .hatch-go .home-hatch-card { animation: none; opacity: 1; transform: none; }
 }
+
+/* Tuxumdan keyin: rarity to'lqini, yaltirash, konfetti, tugma pulsatsiyasi */
+.home-egg-wrap { pointer-events: none; position: absolute; inset: 0; z-index: 3; }
+.home-hatch-card { position: relative; }
+.home-ring { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 2px solid var(--rc, #fff); box-shadow: 0 0 18px var(--rc, #fff), inset 0 0 14px var(--rc, #fff); opacity: 0; }
+.home-ring-2 { border-width: 1px; }
+.hatch-go .home-ring { animation: hatchRing .9s calc(var(--hb, .1s) + var(--hd, 0s) + 1.35s) ease-out both; }
+.hatch-go .home-ring-2 { animation-delay: calc(var(--hb, .1s) + var(--hd, 0s) + 1.55s); }
+@keyframes hatchRing { 0% { opacity: .95; transform: scale(.3); } 100% { opacity: 0; transform: scale(4.2); } }
+.home-confetti { position: absolute; left: 50%; top: 50%; border-radius: 1px; opacity: 0; }
+.hatch-go .home-confetti { animation: hatchConfetti 1s calc(var(--hb, .1s) + var(--hd, 0s) + 1.3s) cubic-bezier(.1,.7,.3,1) both; }
+@keyframes hatchConfetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--cx), calc(var(--cy) + 34px)) rotate(var(--cr)) scale(.6); }
+}
+.home-hatch-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.28) 50%, transparent 65%); transform: translateX(-120%); }
+.hatch-go .home-hatch-card::after { animation: hatchShine .9s calc(var(--hb, .1s) + var(--hd, 0s) + 2.05s) ease-in-out both; }
+@keyframes hatchShine { 0% { opacity: 1; transform: translateX(-120%); } 100% { opacity: 1; transform: translateX(120%); } }
+.home-cta-pulse { animation: ctaPulse 1.4s ease-out 3; }
+@keyframes ctaPulse {
+  0% { box-shadow: 0 0 0 0 rgba(255,255,255,.55); transform: scale(1); }
+  40% { transform: scale(1.04); }
+  100% { box-shadow: 0 0 0 16px rgba(255,255,255,0); transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-egg-wrap { display: none; }
+  .home-hatch-card::after { display: none; }
+  .home-cta-pulse { animation: none; }
+}

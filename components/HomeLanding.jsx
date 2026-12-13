@@ -167,12 +167,29 @@ function CountUp({ value, suffix = '' }) {
 }
 
 // Tuxum: skin kartasi ustida tebranadi, yoriladi va ichidan skin "chiqadi"
-function Egg() {
+const CONFETTI = Array.from({ length: 12 }, (_, i) => {
+  const ang = (i / 12) * Math.PI * 2 + (i % 2) * 0.25;
+  const dist = 46 + (i % 3) * 16;
+  return { x: Math.round(Math.cos(ang) * dist), y: Math.round(Math.sin(ang) * dist) - 10, r: (i * 47) % 360, w: 4 + (i % 3) * 2 };
+});
+
+function Egg({ color }) {
   return (
-    <span aria-hidden className="home-egg">
-      <span className="home-egg-half home-egg-top" />
-      <span className="home-egg-half home-egg-bottom" />
-      <span className="home-egg-flash" />
+    <span aria-hidden className="home-egg-wrap" style={{ '--rc': color }}>
+      <span className="home-egg">
+        <span className="home-egg-half home-egg-top" />
+        <span className="home-egg-half home-egg-bottom" />
+        <span className="home-egg-flash" />
+      </span>
+      <span className="home-ring" />
+      <span className="home-ring home-ring-2" />
+      {CONFETTI.map((c, i) => (
+        <span
+          key={i}
+          className="home-confetti"
+          style={{ '--cx': `${c.x}px`, '--cy': `${c.y}px`, '--cr': `${c.r}deg`, width: c.w, height: c.w * 1.6, background: i % 3 === 0 ? 'var(--rc)' : i % 3 === 1 ? '#fff' : '#f5e9c8' }}
+        />
+      ))}
     </span>
   );
 }
@@ -193,6 +210,7 @@ export default function HomeLanding() {
   const [cats, setCats] = useState({}); // type -> { image, min }
   const [ready, setReady] = useState(false); // hero skinlar + rasmlar to'liq yuklandi VA intro pardasi ochildi
   const [baseDelay, setBaseDelay] = useState(0.1);
+  const [cta, setCta] = useState(false); // tuxumlar tugagach tugma yaltiraydi
 
   const markReady = () => {
     window.__oxyHeroReady = true; // intro shuni kutadi
@@ -210,6 +228,12 @@ export default function HomeLanding() {
     window.addEventListener('oxy:intro-out', start, { once: true });
     setTimeout(start, 9000); // zaxira
   };
+
+  useEffect(() => {
+    if (!ready) return undefined;
+    const t = setTimeout(() => setCta(true), (baseDelay + 3.9) * 1000);
+    return () => clearTimeout(t);
+  }, [ready, baseDelay]);
 
   // hero skinlari (qimmat, chiroyli) + umumiy son + eng arzon narx
   useEffect(() => {
@@ -324,7 +348,7 @@ export default function HomeLanding() {
           <p className="mt-5 text-xl text-white/85 sm:text-2xl">{L.sub}</p>
           <p className="mt-4 max-w-lg text-base leading-relaxed text-muted sm:text-lg">{L.desc}</p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Link href="/skinlar" className="btn-primary group px-7 py-3.5">
+            <Link href="/skinlar" className={`btn-primary group px-7 py-3.5 ${cta ? 'home-cta-pulse' : ''}`}>
               {L.open} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
             <Link href="/sotish" className="btn-ghost px-7 py-3.5">{L.sell}</Link>
@@ -351,7 +375,7 @@ export default function HomeLanding() {
                       className="relative block w-40 flex-none"
                       style={{ '--hd': `${Math.min(ri, 5) * 0.14}s` }}
                     >
-                      <Egg />
+                      <Egg color={r.color} />
                       <div className="home-hatch-card overflow-hidden rounded-2xl border border-line bg-panel/90">
                       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24" style={glow(r.color)} />
                       <div className="relative grid h-24 place-items-center px-2 pt-2">
@@ -401,7 +425,7 @@ export default function HomeLanding() {
                           className="relative mb-4 block"
                           style={{ '--hd': `${(ri * 3 + ci) * 0.16}s` }}
                         >
-                          <Egg />
+                          <Egg color={r.color} />
                           <div className="home-hatch-card overflow-hidden rounded-2xl border border-line bg-panel/90 transition hover:border-white/30">
                           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28" style={glow(r.color)} />
                           <div className="relative grid h-28 place-items-center px-2 pt-2">
