@@ -6,11 +6,14 @@ import { useState } from 'react';
 import { useStore } from './StoreProvider';
 import { ProductMedia } from './ProductCard';
 import { ShoppingCart, Heart } from './icons';
+import { heartBurst } from '@/lib/fx';
 import { weaponTypes, formatPrice } from '@/lib/products';
 import { wearInfo, rarityInfo, rarityRgb, WEAR_TIERS, unlockLabel } from '@/lib/skinMeta';
 
 // Skin holati (exterior) — segmentlangan neon progress bar + taxminiy pointer.
 // minFloat/maxFloat (CSGO-API'dan) berilsa, erishib bo'lmaydigan oraliq xiralashadi.
+const LOW = { uz: 'Kam qoldi', ru: 'Осталось мало', en: 'Low stock' };
+
 export function WearBar({ wear, minFloat, maxFloat, value }) {
   const w = wearInfo(wear);
   if (!w) return null;
@@ -115,7 +118,10 @@ export default function SkinCard({ product: p }) {
 
       {/* sevimli */}
       <button
-        onClick={() => toggleFavorite(p)}
+        onClick={(e) => {
+          if (!fav) heartBurst(e.currentTarget);
+          toggleFavorite(p);
+        }}
         aria-label="favorite"
         className="absolute right-2.5 top-2.5 z-20 grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-black/45 text-base backdrop-blur-md transition hover:bg-black/70"
       >
@@ -186,7 +192,15 @@ export default function SkinCard({ product: p }) {
                 <div className="mt-0.5 text-[11px] text-muted">${Number(p.priceUsd).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
               )}
             </div>
-            {!p.listingId && <span className="pb-0.5 text-xs text-muted">×{stock}</span>}
+            {!p.listingId &&
+              (Number.isFinite(p.count) && p.count > 0 && p.count <= 3 ? (
+                <span className="low-stock pb-0.5 text-[11px] font-semibold text-amber-300">
+                  <i aria-hidden className="low-stock-dot" />
+                  {pick(LOW, lang)} · {p.count}
+                </span>
+              ) : (
+                <span className="pb-0.5 text-xs text-muted">×{stock}</span>
+              ))}
           </div>
 
           <button

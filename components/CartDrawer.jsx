@@ -5,6 +5,7 @@ import gsap from 'gsap';
 import { useStore } from './StoreProvider';
 import { playSfx } from '@/lib/sfx';
 import { ProductMedia } from './ProductCard';
+import AnimatedPrice from './AnimatedPrice';
 import { formatPrice } from '@/lib/products';
 import { isValidTradeUrl, parseTradeUrl } from '@/lib/steamTrade';
 import { site } from '@/lib/site';
@@ -27,6 +28,20 @@ function Thumb({ it }) {
 
 export default function CartDrawer() {
   const { t, items: allItems, remove, removeMany, setQty, cartOpen, setCartOpen, clear, user, balance, wallet, refreshBalance } = useStore();
+  const [leaving, setLeaving] = useState({}); // o'chirilayotgan qatorlar (chiqish animatsiyasi uchun)
+  const removeAnimated = (id) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return remove(id);
+    setLeaving((m) => ({ ...m, [id]: true }));
+    setTimeout(() => {
+      remove(id);
+      setLeaving((m) => {
+        const n = { ...m };
+        delete n[id];
+        return n;
+      });
+    }, 280);
+    return undefined;
+  };
   // sotilib ketgan (mavjud bo'lmagan) skinlar savatda alohida "Sotilgan" bo'limida turadi
   // va buyurtmaga / jami summaga kirmaydi — tanlangan skinlar bilan aralashmaydi.
   const [soldIds, setSoldIds] = useState([]);
@@ -227,8 +242,8 @@ export default function CartDrawer() {
                   </div>
 
                   <ul className="space-y-2.5">
-                    {items.map((it) => (
-                      <li key={it.id} className="grid grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-2xl bg-white/[0.04] p-3 sm:grid-cols-[72px_minmax(0,1fr)_auto_auto]">
+                    {items.map((it, idx) => (
+                      <li key={it.id} style={{ animationDelay: `${Math.min(idx, 8) * 55}ms` }} className={`${leaving[it.id] ? 'cart-row-out' : 'cart-row-in'} grid grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-2xl bg-white/[0.04] p-3 sm:grid-cols-[72px_minmax(0,1fr)_auto_auto]`}>
                         <div className="row-span-2 sm:row-span-1"><Thumb it={it} /></div>
                         <div className="min-w-0">
                           <div className="line-clamp-2 text-sm font-medium leading-snug">{it.name}</div>
@@ -246,10 +261,10 @@ export default function CartDrawer() {
                             </div>}
                           </div>
                         </div>
-                        <div className="col-start-2 row-start-2 whitespace-nowrap text-left text-sm font-bold sm:col-start-3 sm:row-start-1 sm:text-right sm:text-base">{formatPrice(it.price * it.qty)}</div>
+                        <div className="col-start-2 row-start-2 whitespace-nowrap text-left text-sm font-bold sm:col-start-3 sm:row-start-1 sm:text-right sm:text-base"><AnimatedPrice value={it.price * it.qty} /></div>
                         <button
                           aria-label="remove"
-                          onClick={() => remove(it.id)}
+                          onClick={() => removeAnimated(it.id)}
                           className="col-start-3 row-span-2 row-start-1 grid h-11 w-11 place-items-center rounded-xl bg-white/[0.07] text-white/80 transition hover:bg-rose-500/20 hover:text-rose-300 sm:col-start-4 sm:row-span-1"
                         >
                           <Trash2 className="h-[18px] w-[18px]" />
@@ -274,7 +289,7 @@ export default function CartDrawer() {
                             </div>
                             <button
                               aria-label="remove"
-                              onClick={() => remove(it.id)}
+                              onClick={() => removeAnimated(it.id)}
                               className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-white/[0.07] text-white/80 transition hover:bg-rose-500/20 hover:text-rose-300"
                             >
                               <Trash2 className="h-[18px] w-[18px]" />
@@ -294,7 +309,7 @@ export default function CartDrawer() {
                   <span className="text-xl font-bold">{t('total')}</span>
                   <span className="hidden text-sm text-muted sm:inline">{count} {t('cart_items')}</span>
                 </div>
-                <span className="whitespace-nowrap text-lg font-bold sm:text-xl">{formatPrice(total)}</span>
+                <span className="whitespace-nowrap text-lg font-bold sm:text-xl"><AnimatedPrice value={total} /></span>
               </div>
             </div>
 

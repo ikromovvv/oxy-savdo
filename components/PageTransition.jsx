@@ -55,6 +55,8 @@ export default function PageTransition() {
 
     const onClick = (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      // havola ichidagi tugma (sevimli, savatga...) o'z ishini qilsin
+      if (e.target.closest?.('button, [role="button"], input, select, textarea, label')) return;
       const a = e.target.closest?.('a[href]');
       if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;

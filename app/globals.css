@@ -501,3 +501,17 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 @keyframes celebIn { from { opacity: 0; transform: translate(-50%, 24px) scale(.7); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 @keyframes celebOut { to { opacity: 0; transform: translate(-50%, -16px) scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .cart-bump, .celebrate-banner { animation: none; } }
+
+/* Savat qatorlari, narx o'zgarishi, "kam qoldi" belgisi */
+.cart-row-in { animation: cartRowIn .38s cubic-bezier(.22,1,.36,1) backwards; }
+.cart-row-out { animation: cartRowOut .28s ease-in forwards; }
+@keyframes cartRowIn { from { opacity: 0; transform: translateX(34px); } to { opacity: 1; transform: none; } }
+@keyframes cartRowOut { to { opacity: 0; transform: translateX(-46px); } }
+.price-flash-up { animation: priceUp 1s ease-out; }
+.price-flash-down { animation: priceDown 1s ease-out; }
+@keyframes priceUp { 0%, 40% { color: #fb7185; } 100% { color: inherit; } }
+@keyframes priceDown { 0%, 40% { color: #4ade80; } 100% { color: inherit; } }
+.low-stock { display: inline-flex; align-items: center; gap: 5px; }
+.low-stock-dot { width: 6px; height: 6px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 0 0 rgba(251,191,36,.6); animation: lowPulse 1.6s ease-out infinite; }
+@keyframes lowPulse { 0% { box-shadow: 0 0 0 0 rgba(251,191,36,.6); } 70% { box-shadow: 0 0 0 7px rgba(251,191,36,0); } 100% { box-shadow: 0 0 0 0 rgba(251,191,36,0); } }
+@media (prefers-reduced-motion: reduce) { .cart-row-in, .cart-row-out, .price-flash-up, .price-flash-down, .low-stock-dot { animation: none; } }

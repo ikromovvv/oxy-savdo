@@ -11,6 +11,8 @@ import Select from './Select';
 import { cachedListings, fetchListings, prefetchSkin, prefetchListings } from '@/lib/skinClientCache';
 import { Eye, Box, X, Zap, Clock, Copy, Check, ShoppingCart, ChevronLeft, ChevronRight, Heart, ArrowUp, ArrowDown } from './icons';
 import { formatPrice, weaponTypes } from '@/lib/products';
+import AnimatedPrice from './AnimatedPrice';
+import { heartBurst } from '@/lib/fx';
 import { rarityInfo, rarityRgb, WEAR_TIERS, WEAR_GRADIENT, wearInfo } from '@/lib/skinMeta';
 
 // Skin sahifasi (LIS-SKINS uslubida): rasm + "O'yin ichida ko'rish", spetsifikatsiya, narx paneli,
@@ -412,7 +414,7 @@ export default function SkinDetail({ product, related = [], variants = [], switc
                   {selected.instant ? <><Zap className="h-3.5 w-3.5" strokeWidth={2.5} />{D.instant}</> : <><Clock className="h-3.5 w-3.5" strokeWidth={2.5} />{D.slow}</>}
                 </span>
               ) : <span />}
-              <button onClick={() => toggleFavorite(product)} aria-label={D.favorite} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-black/40 text-base transition hover:bg-black/60">
+              <button onClick={(e) => { if (!fav) heartBurst(e.currentTarget); toggleFavorite(product); }} aria-label={D.favorite} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-black/40 text-base transition hover:bg-black/60">
                 <Heart className={`h-4 w-4 ${fav ? 'fill-current text-accent' : 'text-white/70'}`} />
               </button>
             </div>
@@ -484,7 +486,7 @@ export default function SkinDetail({ product, related = [], variants = [], switc
 
             <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-white/10 border-l-[3px] bg-white/[0.03] p-4" style={{ borderLeftColor: rarity.color }}>
               <div className="mr-auto">
-                <div className="text-3xl font-bold leading-tight tracking-tight">{formatPrice(price)}</div>
+                <div className="text-3xl font-bold leading-tight tracking-tight"><AnimatedPrice value={price} /></div>
                 {priceUsd != null && <div className="text-sm text-muted">{fmtUsd(priceUsd)}</div>}
               </div>
               <button onClick={() => (selected ? addSelected(false) : (add(product, 1), setJustAdded(true), setTimeout(() => setJustAdded(false), 1200)))} className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold transition hover:border-white/40">

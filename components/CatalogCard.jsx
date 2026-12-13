@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useStore } from './StoreProvider';
 import { ProductMedia } from './ProductCard';
 import { ShoppingCart, Heart, Check } from './icons';
+import { heartBurst } from '@/lib/fx';
 import { weaponTypes } from '@/lib/products';
 import { wearInfo, rarityInfo, unlockLabel } from '@/lib/skinMeta';
 
@@ -68,6 +69,7 @@ export default function CatalogCard({ product: p }) {
         <button
           onClick={(e) => {
             e.preventDefault();
+            if (!fav) heartBurst(e.currentTarget);
             toggleFavorite(p);
           }}
           aria-label="favorite"
