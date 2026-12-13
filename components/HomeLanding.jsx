@@ -289,12 +289,12 @@ export default function HomeLanding() {
         const picked = [];
         for (const s of items) {
           seen[s.weaponType] = (seen[s.weaponType] || 0) + 1;
-          if (seen[s.weaponType] <= 3 && s.image) picked.push(s);
-          if (picked.length >= 12) break;
+          if (seen[s.weaponType] <= 12 && s.image) picked.push(s);
+          if (picked.length >= 48) break;
         }
         setHero(picked);
         // rasmlar to'liq yuklangach "tuxumdan chiqish" animatsiyasi va intro tugashi
-        const imgs = picked.map(
+        const imgs = picked.slice(0, 24).map(
           (x) =>
             new Promise((res) => {
               const im = new window.Image();
@@ -390,7 +390,20 @@ export default function HomeLanding() {
     };
   }, []);
 
-  const orbit = useMemo(() => hero.slice(0, 12), [hero]);
+  // Shar yuzasi to'la skin: Fibonacci taqsimoti bilan 48 ta plitka (skin kam bo'lsa takrorlanadi)
+  const orbit = useMemo(() => {
+    if (!hero.length) return [];
+    const N = 48;
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    return Array.from({ length: N }, (_, i) => {
+      const y = 1 - (2 * (i + 0.5)) / N;
+      const r = Math.sqrt(1 - y * y);
+      const th = i * golden;
+      const x = Math.cos(th) * r;
+      const z = Math.sin(th) * r;
+      return { p: hero[i % hero.length], az: Math.atan2(x, z), el: Math.asin(y) };
+    });
+  }, [hero]);
 
   const Cat = ({ type, big }) => {
     const c = cats[type];
@@ -455,32 +468,31 @@ export default function HomeLanding() {
           style={{ '--hb': `${baseDelay}s`, '--hd': '0s' }}
         >
           <Egg color="#ffffff" />
-          <div className="globe">
-            <div className="globe-ball" aria-hidden>
-              <div className="globe-wire">
-                <i /><i /><i />
-              </div>
-              <div className="globe-glass" />
-            </div>
-            <div className="globe-tilt">
-              <div className="globe-orbit">
-                {orbit.map((p, i) => {
-                  const r = rarityInfo(p);
-                  return (
-                    <Link
-                      key={p.id}
-                      href={`/mahsulot/${p.id}`}
-                      aria-label={p.name}
-                      className="globe-card"
-                      style={{ '--i': i, '--n': orbit.length, '--rc': r.color }}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.image} alt="" draggable={false} />
-                    </Link>
-                  );
-                })}
+          <div className="globe-wrap">
+            <div className="globe">
+              <div className="globe-ball" aria-hidden />
+              <div className="globe-tilt">
+                <div className="globe-orbit">
+                  {orbit.map(({ p, az, el }, i) => {
+                    const r = rarityInfo(p);
+                    return (
+                      <Link
+                        key={`${p.id}-${i}`}
+                        href={`/mahsulot/${p.id}`}
+                        aria-label={p.name}
+                        tabIndex={i < 12 ? 0 : -1}
+                        className="globe-card"
+                        style={{ '--rc': r.color, transform: `rotateY(${az.toFixed(4)}rad) rotateX(${(-el).toFixed(4)}rad) translateZ(calc(var(--gs) * .37))` }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={p.image} alt="" draggable={false} />
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             </div>
+            <div className="globe-glass" aria-hidden />
           </div>
         </div>
       </section>
