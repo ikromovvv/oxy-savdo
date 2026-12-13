@@ -13,6 +13,7 @@ const SEEN_MS = 7 * 24 * 60 * 60 * 1000;
 const MIN_MS = 1000; // logotip chizilib bo'lishi uchun
 const MIN_MS_REDUCED = 400;
 const MAX_MS = 2600; // hech qachon qotib qolmasin
+const MAX_MS_HOME = 7000; // bosh sahifada hero skinlar to'liq yuklanguncha (eng ko'pi bilan) kutamiz
 const EXIT_MS = 700; // "parda" ochilish animatsiyasi (CSS bilan bir xil)
 
 const SAVDO = 'SAVDO'.split('');
@@ -44,6 +45,8 @@ export default function IntroLoader() {
     // Intro paytida bosh sahifa skinlarini oldindan so'raymiz (Vercel CDN isiydi, keyin tez ochiladi)
     if (location.pathname === '/') fetch('/api/skins?limit=120&sort=price_desc').catch(() => {});
 
+    const isHome = location.pathname === '/';
+    const maxMs = isHome ? MAX_MS_HOME : MAX_MS;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const minMs = reduce ? MIN_MS_REDUCED : MIN_MS;
     // CSS animatsiyalar birinchi chizilishdan boshlanadi — hisobni ham shundan boshlaymiz
@@ -76,6 +79,7 @@ export default function IntroLoader() {
       }
       setPct(100);
       setPhase('out');
+      window.dispatchEvent(new Event('oxy:intro-out'));
       playSfx('whoosh'); // brauzer ovozni bloklagan bo'lsa jim o'tadi
       timers.current.push(
         setTimeout(() => {
@@ -87,14 +91,15 @@ export default function IntroLoader() {
 
     const tick = (now) => {
       const el = now - start;
-      const milestone = loaded && fonts ? 100 : loaded || fonts ? 72 : 28;
+      const heroOk = !isHome || window.__oxyHeroReady === true;
+      const milestone = loaded && fonts ? (heroOk ? 100 : 90) : loaded || fonts ? 72 : 28;
       const timeCap = Math.min(100, (el / minMs) * 100);
       const goal = Math.min(milestone, timeCap);
       shown += (goal - shown) * 0.14;
       const p = Math.min(100, Math.round(shown));
       setPct((prev) => (prev === p ? prev : p));
 
-      if ((p >= 99 && el >= minMs && loaded && fonts) || el >= MAX_MS) {
+      if ((p >= 99 && el >= minMs && loaded && fonts && heroOk) || el >= maxMs) {
         finish();
         return;
       }
@@ -102,7 +107,7 @@ export default function IntroLoader() {
     };
     raf = requestAnimationFrame(tick);
     // rAF to'xtab qolsa (fon tab, sekin qurilma) ham yopilish kafolatlanadi
-    timers.current.push(setTimeout(finish, MAX_MS + 1200));
+    timers.current.push(setTimeout(finish, maxMs + 1200));
 
     return () => {
       cancelAnimationFrame(raf);

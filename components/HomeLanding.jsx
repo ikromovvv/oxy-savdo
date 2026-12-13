@@ -166,6 +166,17 @@ function CountUp({ value, suffix = '' }) {
   return <span ref={setEl}>{value > 0 ? `${num(v)}${suffix}` : '—'}</span>;
 }
 
+// Tuxum: skin kartasi ustida tebranadi, yoriladi va ichidan skin "chiqadi"
+function Egg() {
+  return (
+    <span aria-hidden className="home-egg">
+      <span className="home-egg-half home-egg-top" />
+      <span className="home-egg-half home-egg-bottom" />
+      <span className="home-egg-flash" />
+    </span>
+  );
+}
+
 function Pill({ children }) {
   return <span className="inline-flex items-center rounded-xl border border-line bg-panel/70 px-3 py-1.5 text-xs font-semibold text-white/90">{children}</span>;
 }
@@ -180,10 +191,30 @@ export default function HomeLanding() {
   const [tab, setTab] = useState(0);
   const [popular, setPopular] = useState(null);
   const [cats, setCats] = useState({}); // type -> { image, min }
+  const [ready, setReady] = useState(false); // hero skinlar + rasmlar to'liq yuklandi VA intro pardasi ochildi
+  const [baseDelay, setBaseDelay] = useState(0.1);
+
+  const markReady = () => {
+    window.__oxyHeroReady = true; // intro shuni kutadi
+    const root = document.documentElement;
+    if (!root.classList.contains('intro-lock') || document.querySelector('.intro-root[data-phase="out"]')) {
+      setBaseDelay(0.1);
+      setReady(true);
+      return;
+    }
+    // intro (OXY) hali yopiq: parda ochilishi bilan tuxumlar chiqa boshlaydi
+    const start = () => {
+      setBaseDelay(0.35);
+      setReady(true);
+    };
+    window.addEventListener('oxy:intro-out', start, { once: true });
+    setTimeout(start, 9000); // zaxira
+  };
 
   // hero skinlari (qimmat, chiroyli) + umumiy son + eng arzon narx
   useEffect(() => {
     let alive = true;
+    window.__oxyHeroReady = false;
     getSkins('sort=price_desc', 60)
       .then(({ total: t, items }) => {
         if (!alive) return;
@@ -197,8 +228,18 @@ export default function HomeLanding() {
           if (picked.length >= 12) break;
         }
         setHero(picked);
+        // rasmlar to'liq yuklangach "tuxumdan chiqish" animatsiyasi va intro tugashi
+        const imgs = picked.map(
+          (x) =>
+            new Promise((res) => {
+              const im = new window.Image();
+              im.onload = im.onerror = () => res();
+              im.src = x.image;
+            })
+        );
+        Promise.race([Promise.all(imgs), new Promise((r) => setTimeout(r, 4500))]).then(() => alive && markReady());
       })
-      .catch(() => {});
+      .catch(() => alive && markReady());
     getSkins('sort=price_asc', 1)
       .then(({ items }) => alive && items[0] && setMinPrice(items[0].price))
       .catch(() => {});
@@ -297,18 +338,21 @@ export default function HomeLanding() {
 
         {/* telefonda: skinlar gorizontal avtomatik aylanadi (teginganda to'xtaydi) */}
         {hero.length > 0 && (
-          <div className="home-marquee -mx-5 overflow-hidden pb-2 lg:hidden">
+          <div className={`home-marquee -mx-5 overflow-hidden pb-2 lg:hidden ${ready ? 'hatch-go' : 'hatch-wait'}`} style={{ '--hb': `${baseDelay}s` }}>
             <div className="home-marquee-track flex w-max gap-3 pl-3">
               {[0, 1].flatMap((k) =>
-                hero.map((p) => {
+                hero.map((p, ri) => {
                   const r = rarityInfo(p);
                   return (
                     <Link
                       key={`${p.id}-${k}`}
                       href={`/mahsulot/${p.id}`}
                       tabIndex={k ? -1 : 0}
-                      className="relative w-40 flex-none overflow-hidden rounded-2xl border border-line bg-panel/90"
+                      className="relative block w-40 flex-none"
+                      style={{ '--hd': `${Math.min(ri, 5) * 0.14}s` }}
                     >
+                      <Egg />
+                      <div className="home-hatch-card overflow-hidden rounded-2xl border border-line bg-panel/90">
                       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24" style={glow(r.color)} />
                       <div className="relative grid h-24 place-items-center px-2 pt-2">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -320,6 +364,7 @@ export default function HomeLanding() {
                         <div className="truncate text-sm font-semibold">{String(p.name).split(' | ').slice(1).join(' | ')}</div>
                         <div className="text-sm font-bold">{formatPrice(p.price)}</div>
                       </div>
+                      </div>
                     </Link>
                   );
                 })
@@ -329,7 +374,7 @@ export default function HomeLanding() {
         )}
 
         {/* aylanib turuvchi skinlar (faqat katta ekranda): ustunlar navbat bilan tepaga / pastga siljiydi, sichqoncha borganda to'xtaydi */}
-        <div className="home-hero-vis relative hidden h-[560px] lg:block">
+        <div className={`home-hero-vis relative hidden h-[560px] lg:block ${ready ? 'hatch-go' : 'hatch-wait'}`} style={{ '--hb': `${baseDelay}s` }}>
           <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.07] blur-[100px]" />
           <div
             className="absolute inset-0 grid grid-cols-3 gap-4 overflow-hidden"
@@ -346,15 +391,18 @@ export default function HomeLanding() {
                   style={{ animationDuration: `${[32, 38, 35][ci]}s` }}
                 >
                   {[0, 1].flatMap((k) =>
-                    col.map((p) => {
+                    col.map((p, ri) => {
                       const r = rarityInfo(p);
                       return (
                         <Link
                           key={`${p.id}-${k}`}
                           href={`/mahsulot/${p.id}`}
                           tabIndex={k ? -1 : 0}
-                          className="relative mb-4 block overflow-hidden rounded-2xl border border-line bg-panel/90 transition hover:border-white/30"
+                          className="relative mb-4 block"
+                          style={{ '--hd': `${(ri * 3 + ci) * 0.16}s` }}
                         >
+                          <Egg />
+                          <div className="home-hatch-card overflow-hidden rounded-2xl border border-line bg-panel/90 transition hover:border-white/30">
                           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28" style={glow(r.color)} />
                           <div className="relative grid h-28 place-items-center px-2 pt-2">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -365,6 +413,7 @@ export default function HomeLanding() {
                             <div className="truncate text-[11px] text-muted">{String(p.name).split(' | ')[0]}</div>
                             <div className="truncate text-sm font-semibold">{String(p.name).split(' | ').slice(1).join(' | ')}</div>
                             <div className="text-sm font-bold">{formatPrice(p.price)}</div>
+                          </div>
                           </div>
                         </Link>
                       );

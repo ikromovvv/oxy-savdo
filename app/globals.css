@@ -423,3 +423,42 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .home-marquee-track { animation: homeMarquee 40s linear infinite; will-change: transform; }
 .home-marquee:active .home-marquee-track, .home-marquee:hover .home-marquee-track { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .home-marquee-track { animation: none; } .home-marquee { overflow-x: auto; } }
+
+/* Hero skinlari "tuxumdan chiqadi": tuxum tebranadi, yoriladi, ichidan skin kartasi sakrab chiqadi */
+.home-egg { pointer-events: none; position: absolute; left: 50%; top: 50%; z-index: 2; width: 62%; height: 86%; max-width: 110px; margin-left: -31%; margin-top: -43%; transform-origin: 50% 85%; opacity: 0; }
+.home-egg-half { position: absolute; inset: 0; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 35% 28%, #fffaf0 0%, #ece3cf 45%, #c9bd9f 100%);
+  box-shadow: inset -6px -8px 14px rgba(90,70,30,.28), 0 6px 16px rgba(0,0,0,.45); }
+.home-egg-half::after { content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: radial-gradient(circle at 30% 60%, rgba(120,95,50,.35) 0 3px, transparent 4px), radial-gradient(circle at 68% 38%, rgba(120,95,50,.3) 0 4px, transparent 5px), radial-gradient(circle at 55% 78%, rgba(120,95,50,.3) 0 3px, transparent 4px); }
+.home-egg-top { clip-path: polygon(0 0, 100% 0, 100% 50%, 86% 58%, 72% 46%, 58% 59%, 44% 47%, 30% 58%, 16% 47%, 0 56%); }
+.home-egg-bottom { clip-path: polygon(0 56%, 16% 47%, 30% 58%, 44% 47%, 58% 59%, 72% 46%, 86% 58%, 100% 50%, 100% 100%, 0 100%); }
+.home-egg-flash { position: absolute; left: 50%; top: 50%; width: 220%; height: 160%; margin: -80% 0 0 -110%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(255,255,255,.25) 40%, transparent 70%); opacity: 0; }
+
+.hatch-wait .home-hatch-card { opacity: 0; transform: scale(.4); }
+.hatch-go .home-hatch-card { animation: hatchCard .7s calc(var(--hb, .1s) + var(--hd, 0s) + 1.35s) cubic-bezier(.2,1.5,.4,1) both; }
+.hatch-go .home-egg { animation: eggWobble 1.45s calc(var(--hb, .1s) + var(--hd, 0s)) ease-in-out both; }
+.hatch-go .home-egg-top { animation: eggTop .55s calc(var(--hb, .1s) + var(--hd, 0s) + 1.3s) ease-in both; }
+.hatch-go .home-egg-bottom { animation: eggBottom .55s calc(var(--hb, .1s) + var(--hd, 0s) + 1.3s) ease-in both; }
+.hatch-go .home-egg-flash { animation: eggFlash .6s calc(var(--hb, .1s) + var(--hd, 0s) + 1.3s) ease-out both; }
+@keyframes eggWobble {
+  0% { opacity: 0; transform: scale(0) rotate(0); }
+  14% { opacity: 1; transform: scale(1.08) rotate(0); }
+  20% { transform: scale(1) rotate(0); }
+  32% { transform: rotate(-9deg); }
+  44% { transform: rotate(9deg); }
+  56% { transform: rotate(-12deg) translateY(-2px); }
+  68% { transform: rotate(12deg) translateY(-2px); }
+  80% { transform: rotate(-14deg) scale(1.04); }
+  90% { transform: rotate(0) scale(1.06); }
+  100% { opacity: 1; transform: rotate(0) scale(1.06); }
+}
+@keyframes eggTop { 0% { transform: none; opacity: 1; } 100% { transform: translate(-38px, -70px) rotate(-38deg); opacity: 0; } }
+@keyframes eggBottom { 0% { transform: none; opacity: 1; } 100% { transform: translate(34px, 60px) rotate(30deg); opacity: 0; } }
+@keyframes eggFlash { 0% { opacity: 0; transform: scale(.4); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
+@keyframes hatchCard { 0% { opacity: 0; transform: scale(.4) translateY(14px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .home-egg { display: none; }
+  .hatch-wait .home-hatch-card, .hatch-go .home-hatch-card { animation: none; opacity: 1; transform: none; }
+}
