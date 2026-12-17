@@ -27,6 +27,14 @@ export async function POST(req) {
     ? { steamid: session.steamid, name: session.name || '', profileUrl: session.profileUrl || '' }
     : null;
 
+  // Sotib olish uchun Steam orqali kirish majburiy
+  if (!session?.steamid) {
+    return NextResponse.json(
+      { ok: false, error: "Sotib olish uchun Steam orqali kiring", code: 'steam_required' },
+      { status: 401 }
+    );
+  }
+
   try {
     const result = await createOrder(body);
     if (result.error) {

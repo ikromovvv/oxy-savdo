@@ -13,6 +13,12 @@ import { ShoppingCart, Trash2, X, ArrowLeft, ArrowUpRight } from './icons';
 import { SHOW_BALANCE } from '@/lib/features';
 
 // Savat qatoridagi kichik rasm (rasm bo'lmasa — bosh harfli gradient)
+const LOGIN_HINT = {
+  uz: 'Sotib olish uchun Steam orqali kirish kerak. Parol so\'ralmaydi.',
+  ru: 'Для покупки нужно войти через Steam. Пароль не запрашивается.',
+  en: 'You need to sign in with Steam to buy. No password is asked.',
+};
+
 function Thumb({ it }) {
   return it.image ? (
     <ProductMedia
@@ -27,7 +33,7 @@ function Thumb({ it }) {
 }
 
 export default function CartDrawer() {
-  const { t, items: allItems, remove, removeMany, setQty, cartOpen, setCartOpen, clear, user, balance, wallet, refreshBalance } = useStore();
+  const { t, items: allItems, remove, removeMany, setQty, cartOpen, setCartOpen, clear, user, userLoading, lang, balance, wallet, refreshBalance } = useStore();
   const [leaving, setLeaving] = useState({}); // o'chirilayotgan qatorlar (chiqish animatsiyasi uchun)
   const removeAnimated = (id) => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return remove(id);
@@ -394,6 +400,18 @@ export default function CartDrawer() {
                       */}
                     </>
                   )}
+                </>
+              ) : !user ? (
+                // Sotib olish uchun Steam orqali kirish majburiy
+                <>
+                  <a
+                    href={`/api/auth/steam/login?next=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/')}`}
+                    aria-disabled={userLoading || !items.length}
+                    className={`btn-cta flex items-center justify-center gap-2 ${userLoading || !items.length ? 'pointer-events-none opacity-40' : ''}`}
+                  >
+                    {t('steam_login')}
+                  </a>
+                  <p className="mt-2 text-center text-[11px] text-muted">{LOGIN_HINT[lang] || LOGIN_HINT.uz}</p>
                 </>
               ) : (
                 <button
