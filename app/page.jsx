@@ -3,29 +3,35 @@ import HomeLanding from '@/components/HomeLanding';
 // Bosh sahifa = landing (hero, mashhur skinlar, kategoriyalar). To'liq katalog — /skinlar.
 export const metadata = {
   title: { absolute: "CS2 skinlar O'zbekistonda — so'mda sotib oling | OXY SAVDO (OXY SHOP)" },
+  // description:
+  //   "CS2 skinlarni so'mda sotib oling: pichoq, qo'lqop, AK-47, AWP va boshqalar. Payme va Click orqali to'lov, skin Steam trade orqali avtomatik yetkaziladi. Skinlaringizni ham tez sotishingiz mumkin. Купить скины CS2 в Узбекистане.",
   description:
-    "CS2 skinlarni so'mda sotib oling: pichoq, qo'lqop, AK-47, AWP va boshqalar. Payme va Click orqali to'lov, skin Steam trade orqali avtomatik yetkaziladi. Skinlaringizni ham tez sotishingiz mumkin. Купить скины CS2 в Узбекистане.",
+    "CS2 skinlarni so'mda sotib oling: pichoq, qo'lqop, AK-47, AWP va boshqalar. Skin Steam trade orqali yetkaziladi. Skinlaringizni ham tez sotishingiz mumkin. Купить скины CS2 в Узбекистане.",
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     url: '/',
     title: "CS2 skinlar O'zbekistonda — OXY SAVDO",
-    description: "CS2 skinlarni so'mda sotib oling. Payme va Click, Steam trade orqali avtomatik yetkazish.",
+    // description: "CS2 skinlarni so'mda sotib oling. Payme va Click, Steam trade orqali avtomatik yetkazish.",
+    description: "CS2 skinlarni so'mda sotib oling. Steam trade orqali yetkazish.",
   },
 };
 
 const FAQ = [
   [
     "CS2 skinni O'zbekistonda qanday sotib olaman?",
-    "OXY SAVDO'da skinni tanlang, Steam orqali kiring va trade havolangizni kiriting, so'mda Payme yoki Click bilan to'lang. Skin Steam trade orqali hisobingizga yuboriladi. Xorijiy karta kerak emas.",
+    // "OXY SAVDO'da skinni tanlang, Steam orqali kiring va trade havolangizni kiriting, so'mda Payme yoki Click bilan to'lang. Skin Steam trade orqali hisobingizga yuboriladi. Xorijiy karta kerak emas.",
+    "OXY SAVDO'da skinni tanlang, Steam orqali kiring va trade havolangizni kiriting. Operator siz bilan bog'lanib to'lov tartibini aytadi, skin Steam trade orqali hisobingizga yuboriladi. Xorijiy karta kerak emas.",
   ],
   [
     "To'lov qanday amalga oshiriladi?",
-    "Narxlar so'mda. To'lov Payme yoki Click orqali, yoki sayt balansidan amalga oshiriladi.",
+    // "Narxlar so'mda. To'lov Payme yoki Click orqali, yoki sayt balansidan amalga oshiriladi.",
+    "Narxlar so'mda. Buyurtmadan keyin operator siz bilan bog'lanib to'lov tartibini aytadi.",
   ],
   [
     'Skin qancha vaqtda yetkaziladi?',
-    "Skin to'lovdan keyin Steam trade orqali avtomatik yuboriladi. Steam trade taklifini qabul qilishingiz kerak.",
+    // "Skin to'lovdan keyin Steam trade orqali avtomatik yuboriladi. Steam trade taklifini qabul qilishingiz kerak.",
+    "Skin to'lov tasdiqlangandan keyin Steam trade orqali operator tomonidan yuboriladi. Steam trade taklifini qabul qilishingiz kerak.",
   ],
   [
     "Skinlarimni sotsam bo'ladimi?",

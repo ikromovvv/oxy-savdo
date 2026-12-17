@@ -19,7 +19,8 @@ const TXT = {
     h1a: 'CS2 skinlar',
     h1b: "O'zbekistonda",
     sub: "Narxlar so'mda. Skin Steam'ga yetkaziladi.",
-    desc: "Pichoqlar, qo'lqoplar, miltiqlar va boshqalar. Click yoki Payme bilan to'lang, xorijiy karta kerak emas.",
+    // desc: "Pichoqlar, qo'lqoplar, miltiqlar va boshqalar. Click yoki Payme bilan to'lang, xorijiy karta kerak emas.",
+    desc: "Pichoqlar, qo'lqoplar, miltiqlar va boshqalar. Xorijiy karta kerak emas.",
     open: 'Bozorni ochish',
     sell: 'Skin sotish',
     payWith: "To'lov:",
@@ -42,7 +43,8 @@ const TXT = {
     h1a: 'CS2 скины',
     h1b: 'в Узбекистане',
     sub: 'Цены в сумах. Скин приходит в Steam.',
-    desc: 'Ножи, перчатки, винтовки и многое другое. Оплата через Click или Payme, зарубежная карта не нужна.',
+    // desc: 'Ножи, перчатки, винтовки и многое другое. Оплата через Click или Payme, зарубежная карта не нужна.',
+    desc: 'Ножи, перчатки, винтовки и многое другое. Зарубежная карта не нужна.',
     open: 'Открыть магазин',
     sell: 'Продать скины',
     payWith: 'Оплата:',
@@ -65,7 +67,8 @@ const TXT = {
     h1a: 'CS2 skins',
     h1b: 'in Uzbekistan',
     sub: 'Prices in UZS. The skin arrives in Steam.',
-    desc: 'Knives, gloves, rifles and more. Pay with Click or Payme, no foreign card needed.',
+    // desc: 'Knives, gloves, rifles and more. Pay with Click or Payme, no foreign card needed.',
+    desc: 'Knives, gloves, rifles and more. No foreign card needed.',
     open: 'Open the market',
     sell: 'Sell skins',
     payWith: 'Pay with:',
@@ -455,11 +458,13 @@ export default function HomeLanding() {
             </Link>
             <Link href="/sotish" className="btn-ghost px-7 py-3.5">{L.sell}</Link>
           </div>
+          {/* Click/Payme belgilari vaqtincha o'chirilgan (qo'lda rejim)
           <div className="mt-7 flex flex-wrap items-center gap-2.5 text-sm text-muted">
             <span>{L.payWith}</span>
             <Pill>Click</Pill>
             <Pill>Payme</Pill>
           </div>
+          */}
         </Reveal>
 
         {/* bitta tuxum -> 3D shar, ichida skinlar aylanadi */}
