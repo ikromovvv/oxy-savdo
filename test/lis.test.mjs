@@ -60,15 +60,34 @@ function mock(handler) {
 
 // ---- katalog ----
 
-test('aggregateLis: qulfsiz narxi yo\'q nomlar tushmaydi, narx = qulfsiz narx (cost rejimi)', () => {
+test('aggregateLis: qulfsiz nusxa bor -> narx = qulfsiz narx; faqat qulfli bo\'lsa locked:true (keyin ochiladi)', () => {
   const out = cat.aggregateLis([
     { name: NAME, price: 4, unlocked_price: 5, count: 10 },
     { name: 'Locked | Only (Factory New)', price: 3, unlocked_price: null, count: 2 },
   ]);
-  assert.equal(out.length, 1);
-  assert.equal(out[0].min_price, 5);
+  assert.equal(out.length, 2);
   assert.equal(out[0].costUsd, 5);
   assert.equal(out[0].quantity, 10);
+  assert.equal(out[0].locked, undefined);
+  assert.equal(out[1].costUsd, 3);
+  assert.equal(out[1].locked, true);
+});
+
+test('katalog: availability now/later qulfli va qulfsiz skinlarni ajratadi', async () => {
+  mock((c) => {
+    if (c.path === '/market_export_json/csgo.json') {
+      return json([
+        { name: NAME, price: 4.5, unlocked_price: 5.25, url: 'x', count: 7 },
+        { name: 'MP9 | Hot Rod (Factory New)', price: 2, unlocked_price: null, url: 'x', count: 3 },
+      ]);
+    }
+  });
+  const now = await queryCatalog({ limit: 10, availability: 'now' });
+  const later = await queryCatalog({ limit: 10, availability: 'later' });
+  const all = await queryCatalog({ limit: 10 });
+  assert.equal(now.items.every((i) => !i.locked), true);
+  assert.equal(later.items.length >= 1 && later.items.every((i) => i.locked), true);
+  assert.equal(all.total, now.total + later.total);
 });
 
 test('katalog: SKINS_SOURCE=lis -> sayt narxi = LIS narxi * kurs, tagida $', async () => {
