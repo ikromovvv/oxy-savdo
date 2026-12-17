@@ -276,7 +276,7 @@ const FROZEN_TXT = {
 };
 
 // Muzlatilgan balans (skin sotishdan tushgan pul): ustiga bosilsa tushuntirish chiqadi
-function FrozenBalance({ amount, lang, block = false }) {
+function FrozenBalance({ amount, lang, block = false, inline = false }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const L = FROZEN_TXT[lang] || FROZEN_TXT.uz;
@@ -287,28 +287,33 @@ function FrozenBalance({ amount, lang, block = false }) {
     document.addEventListener('touchstart', off);
     return () => { document.removeEventListener('mousedown', off); document.removeEventListener('touchstart', off); };
   }, [open]);
+  const btnCls = inline
+    ? 'flex h-full items-center gap-1.5 rounded-r-xl border-l border-line bg-sky-400/[0.07] px-3 text-sky-200 transition hover:bg-sky-400/[0.14]'
+    : `flex h-10 items-center gap-2 rounded-xl border border-sky-400/25 bg-sky-400/[0.07] px-3 text-sky-200 transition hover:border-sky-300/50 ${block ? 'w-full justify-between' : ''}`;
   return (
-    <div ref={ref} className={`relative ${block ? 'w-full' : ''}`}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        title={L.title}
-        className={`flex h-10 items-center gap-2 rounded-xl border border-sky-400/25 bg-sky-400/[0.06] px-2.5 text-sky-200 transition hover:border-sky-300/50 ${block ? 'w-full justify-between' : ''}`}
-      >
-        <span className="flex items-center gap-2">
-          <Lock className="h-4 w-4 flex-none" strokeWidth={2} />
-          <span className="hidden whitespace-nowrap text-sm font-semibold min-[420px]:inline">{formatPrice(amount || 0)}</span>
+    <div ref={ref} className={`relative ${block ? 'w-full' : ''} ${inline ? 'self-stretch' : ''}`}>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} title={L.title} className={btnCls}>
+        <span className="flex items-center gap-1.5">
+          <Lock className="h-3.5 w-3.5 flex-none" strokeWidth={2.25} />
+          <span className={`${block ? '' : 'hidden min-[480px]:inline'} whitespace-nowrap text-[13px] font-semibold`}>{formatPrice(amount || 0)}</span>
         </span>
         {block && <span className="text-xs text-sky-200/70">{L.title}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 top-12 z-[70] w-64 rounded-2xl border border-line bg-ink p-4 text-left shadow-[0_18px_50px_rgba(0,0,0,0.6)]">
-          <div className="flex items-center gap-2 text-sm font-bold text-sky-200">
-            <Lock className="h-4 w-4" strokeWidth={2} /> {L.title}
+        <div className="absolute right-0 top-[calc(100%+10px)] z-[70] w-72 overflow-hidden rounded-2xl border border-line bg-ink shadow-[0_18px_50px_rgba(0,0,0,0.65)]">
+          <div className="h-1 bg-gradient-to-r from-sky-400/70 via-sky-300/40 to-transparent" />
+          <div className="p-4 text-left">
+            <div className="flex items-center gap-2.5">
+              <span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-sky-400/15 text-sky-200">
+                <Lock className="h-4 w-4" strokeWidth={2.25} />
+              </span>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold uppercase tracking-wide text-sky-200/80">{L.title}</div>
+                <div className="text-xl font-extrabold leading-tight">{formatPrice(amount || 0)}</div>
+              </div>
+            </div>
+            <p className="mt-3 rounded-xl bg-white/[0.04] px-3 py-2.5 text-xs leading-relaxed text-white/70">{L.body}</p>
           </div>
-          <div className="mt-1 text-xl font-extrabold">{formatPrice(amount || 0)}</div>
-          <p className="mt-2 text-xs leading-relaxed text-muted">{L.body}</p>
         </div>
       )}
     </div>
@@ -425,27 +430,29 @@ export default function Header() {
               <>
                 {/* balans + to'ldirish (SHOW_BALANCE — lib/features.js) */}
                 {SHOW_BALANCE && (
-                <div className="flex h-10 items-center rounded-xl border border-line bg-panel pl-2.5 pr-1">
-                  <Wallet className="h-4 w-4 flex-none text-accent" strokeWidth={2} />
-                  <span className="mx-2 hidden whitespace-nowrap text-sm font-semibold min-[420px]:inline">
-                    {balance == null ? '…' : formatPrice(balance)}
-                    {wallet?.demo > 0 && (
-                      <span className="ml-1.5 rounded bg-amber-500/20 px-1 py-0.5 align-middle text-[9px] font-bold uppercase text-amber-300" title="Demo pul: haqiqiy emas">
-                        demo
+                  <div className="flex h-10 items-stretch rounded-xl border border-line bg-panel">
+                    <div className="flex items-center gap-2 px-3" title={(FROZEN_TXT[lang] || FROZEN_TXT.uz).ready}>
+                      <Wallet className="h-4 w-4 flex-none text-accent" strokeWidth={2} />
+                      <span className="hidden whitespace-nowrap text-sm font-semibold min-[480px]:inline">
+                        {balance == null ? '…' : formatPrice(balance)}
+                        {wallet?.demo > 0 && (
+                          <span className="ml-1.5 rounded bg-amber-500/20 px-1 py-0.5 align-middle text-[9px] font-bold uppercase text-amber-300" title="Demo pul: haqiqiy emas">
+                            demo
+                          </span>
+                        )}
                       </span>
-                    )}
-                {SHOW_BALANCE && <FrozenBalance amount={wallet?.frozen} lang={lang} />}
-                  </span>
-                  {/* TODO: Payme/Click ulangach qayta yoqing — balans to'ldirish vaqtincha o'chirilgan
-                  <button
-                    onClick={() => setTopUp(true)}
-                    aria-label={t('balance_topup')}
-                    className="ml-1.5 grid h-8 w-8 place-items-center rounded-lg bg-accent text-ink transition hover:brightness-95 hover:shadow-[0_0_14px_rgba(255,255,255,0.4)] min-[420px]:ml-0"
-                  >
-                    <Plus className="h-4 w-4" strokeWidth={2.25} />
-                  </button>
-                  */}
-                </div>
+                    </div>
+                    <FrozenBalance inline amount={wallet?.frozen} lang={lang} />
+                    {/* TODO: Payme/Click ulangach qayta yoqing — balans to'ldirish vaqtincha o'chirilgan
+                    <button
+                      onClick={() => setTopUp(true)}
+                      aria-label={t('balance_topup')}
+                      className="ml-1.5 grid h-8 w-8 place-items-center rounded-lg bg-accent text-ink transition hover:brightness-95 hover:shadow-[0_0_14px_rgba(255,255,255,0.4)] min-[420px]:ml-0"
+                    >
+                      <Plus className="h-4 w-4" strokeWidth={2.25} />
+                    </button>
+                    */}
+                  </div>
                 )}
                 <ProfileMenu onTopUp={() => setTopUp(true)} />
               </>
