@@ -11,8 +11,15 @@ import { isValidTradeUrl, parseTradeUrl } from '@/lib/steamTrade';
 import { site } from '@/lib/site';
 import { ShoppingCart, Trash2, X, ArrowLeft, ArrowUpRight } from './icons';
 import { SHOW_BALANCE } from '@/lib/features';
+import { ORDER_MIN_UZS } from '@/lib/orderLimits';
 
 // Savat qatoridagi kichik rasm (rasm bo'lmasa — bosh harfli gradient)
+const MIN_HINT = {
+  uz: (n) => `Minimal buyurtma summasi ${n} so'm. Savatga yana skin qo'shing.`,
+  ru: (n) => `Минимальная сумма заказа ${n} сум. Добавьте ещё скины в корзину.`,
+  en: (n) => `Minimum order is ${n} UZS. Add more items to your cart.`,
+};
+
 const LOGIN_HINT = {
   uz: 'Sotib olish uchun Steam orqali kirish kerak. Parol so\'ralmaydi.',
   ru: 'Для покупки нужно войти через Steam. Пароль не запрашивается.',
@@ -64,6 +71,7 @@ export default function CartDrawer() {
 
   const isSkinKind = (it) => it.kind === 'skin' || it.kind === 'tgskin';
   const hasSkins = items.some(isSkinKind);
+  const belowMin = items.length > 0 && total < ORDER_MIN_UZS;
   // LIS-SKINS uslubi: Steam bilan kirgan + savatda faqat skin -> forma yo'q,
   // faqat (saqlangan) Trade URL va bitta "Sotib olish" tugmasi.
   const express = Boolean(user) && items.length > 0 && items.every(isSkinKind);
@@ -320,6 +328,11 @@ export default function CartDrawer() {
             </div>
 
             <div className="flex-none px-5 pb-5">
+              {belowMin && (
+                <p className="mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-300">
+                  {(MIN_HINT[lang] || MIN_HINT.uz)(ORDER_MIN_UZS.toLocaleString('ru-RU'))}
+                </p>
+              )}
               {express ? (
                 <>
                   {isValidTradeUrl(form.tradeUrl) && !editTrade ? (
@@ -365,14 +378,14 @@ export default function CartDrawer() {
                         </p>
                       )}
                       <button
-                        disabled={!items.length || sending}
+                        disabled={!items.length || sending || belowMin}
                         onClick={() => { setEditTrade(false); submit(null, 'balance'); }}
                         className="btn-cta disabled:opacity-50"
                       >
                         {sending ? t('sending') : `${t('pay_balance')} · ${formatPrice(total)}`}
                       </button>
                       <button
-                        disabled={!items.length || sending}
+                        disabled={!items.length || sending || belowMin}
                         onClick={() => { setEditTrade(false); submit(); }}
                         className="btn-ghost mt-2 w-full disabled:opacity-50"
                       >
@@ -382,7 +395,7 @@ export default function CartDrawer() {
                   ) : (
                     <>
                       <button
-                        disabled={!items.length || sending}
+                        disabled={!items.length || sending || belowMin}
                         onClick={() => { setEditTrade(false); submit(); }}
                         className="btn-cta disabled:opacity-50"
                       >
@@ -415,7 +428,7 @@ export default function CartDrawer() {
                 </>
               ) : (
                 <button
-                  disabled={!items.length}
+                  disabled={!items.length || belowMin}
                   onClick={() => setStep('form')}
                   className="btn-cta disabled:opacity-40"
                 >
