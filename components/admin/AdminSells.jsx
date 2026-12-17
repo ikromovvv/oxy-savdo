@@ -158,7 +158,7 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
   const accent = STATUS[s.status]?.dot || 'bg-amber-400';
 
   const act = (status, credit = false) => {
-    if (credit && !confirm(`${formatPrice(s.sumUzs)} foydalanuvchi balansiga tushirilsinmi?\nSkin haqiqatan qabul qilinganini tekshirdingizmi?`)) return;
+    if (credit && !confirm(`${formatPrice(s.sumUzs)} foydalanuvchi MUZLATILGAN balansiga tushirilsinmi?\nSkin haqiqatan qabul qilinganini tekshirdingizmi? Savdo tugagach "Muzdan chiqarish" bosasiz.`)) return;
     if (status === 'rejected' && !confirm('Ariza rad etilsinmi?')) return;
     onUpdate(s.id, status, credit);
   };
@@ -175,7 +175,11 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge status={s.status} />
-            {credited && <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Balansga tushdi</span>}
+            {credited && (
+              <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                {s.credited.frozen && !s.released ? 'Muzlatilgan' : 'Balansga tushdi'}
+              </span>
+            )}
             <span className="font-mono text-[11px] text-muted">#{s.id}</span>
           </div>
           <div className="mt-1 truncate text-sm font-semibold">{s.name || s.steamid}</div>
@@ -206,7 +210,8 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
               <div className="mt-1.5 space-y-0.5 text-xs text-muted">
                 <div>Kurs: 1$ = {Number(s.usdUzs || 0).toLocaleString('ru-RU')} so'm</div>
                 <div>{TG[s.telegram] || TG.pending}</div>
-                {credited && <div className="text-emerald-300">Tushirildi: {formatPrice(s.credited.amount)} · {when(s.credited.at)} · {s.credited.by}</div>}
+                {credited && <div className="text-emerald-300">Tushirildi{s.credited.frozen ? ' (muzlatilgan)' : ''}: {formatPrice(s.credited.amount)} · {when(s.credited.at)} · {s.credited.by}</div>}
+                {s.released && <div className="text-emerald-300">Muzdan chiqarildi: {formatPrice(s.released.amount)} · {when(s.released.at)} · {s.released.by}</div>}
               </div>
             </div>
           </div>
@@ -244,6 +249,22 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
               {s.history.map((h, i) => (
                 <span key={i}>{when(h.at)} — {STATUS[h.status]?.label || h.status} ({h.by})</span>
               ))}
+            </div>
+          )}
+
+          {canEdit && s.credited?.frozen && !s.released && (
+            <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (!confirm(`${formatPrice(s.credited.amount)} muzlatilgan balansdan haqiqiy balansga o'tkazilsinmi?\nSavdo to'liq tugaganini tekshirdingizmi?`)) return;
+                  onUpdate(s.id, s.status, false, 'release');
+                }}
+                className="btn-primary text-sm disabled:opacity-50"
+              >
+                Muzdan chiqarish ({formatPrice(s.credited.amount)})
+              </button>
+              <span className="text-xs text-muted">Foydalanuvchi muzlatilgan summani savdo tugagach haqiqiy balansda ko'radi.</span>
             </div>
           )}
 
@@ -290,13 +311,13 @@ export default function AdminSells() {
 
   useEffect(load, [load]);
 
-  async function onUpdate(id, status, credit) {
+  async function onUpdate(id, status, credit, action) {
     setBusy(true);
     try {
       const r = await fetch('/api/admin/sells', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, status, credit }),
+        body: JSON.stringify({ id, status, credit, action }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'failed');

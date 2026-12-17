@@ -12,7 +12,7 @@ import OxyLogo from './OxyLogo';
 import Select from './Select';
 import TopUpModal from './TopUpModal';
 import { SHOW_BALANCE } from '@/lib/features';
-import { ShoppingCart, Wallet, Plus, ChevronDown, SteamIcon, Search, Globe, Check, X } from './icons';
+import { Lock, ShoppingCart, Wallet, Plus, ChevronDown, SteamIcon, Search, Globe, Check, X } from './icons';
 
 
 // "Yana" ro'yxati: kam ishlatiladigan bo'limlar shu yerga tushadi (yangi bo'lim qo'shilsa, tepadagi menyu to'lib ketmaydi)
@@ -269,6 +269,52 @@ function LangMenu({ lang, setLang }) {
   );
 }
 
+const FROZEN_TXT = {
+  uz: { title: 'Muzlatilgan balans', body: "Bu balansdagi pul savdoyingiz tugagandan so'ng haqiqiy savdo balansiga o'tadi.", ready: 'Tayyor balans' },
+  ru: { title: 'Замороженный баланс', body: 'Эти деньги после завершения вашей сделки перейдут на основной торговый баланс.', ready: 'Доступный баланс' },
+  en: { title: 'Frozen balance', body: 'This money moves to your real trading balance once your trade is completed.', ready: 'Available balance' },
+};
+
+// Muzlatilgan balans (skin sotishdan tushgan pul): ustiga bosilsa tushuntirish chiqadi
+function FrozenBalance({ amount, lang, block = false }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const L = FROZEN_TXT[lang] || FROZEN_TXT.uz;
+  useEffect(() => {
+    if (!open) return undefined;
+    const off = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', off);
+    document.addEventListener('touchstart', off);
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('touchstart', off); };
+  }, [open]);
+  return (
+    <div ref={ref} className={`relative ${block ? 'w-full' : ''}`}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        title={L.title}
+        className={`flex h-10 items-center gap-2 rounded-xl border border-sky-400/25 bg-sky-400/[0.06] px-2.5 text-sky-200 transition hover:border-sky-300/50 ${block ? 'w-full justify-between' : ''}`}
+      >
+        <span className="flex items-center gap-2">
+          <Lock className="h-4 w-4 flex-none" strokeWidth={2} />
+          <span className="hidden whitespace-nowrap text-sm font-semibold min-[420px]:inline">{formatPrice(amount || 0)}</span>
+        </span>
+        {block && <span className="text-xs text-sky-200/70">{L.title}</span>}
+      </button>
+      {open && (
+        <div className="absolute right-0 top-12 z-[70] w-64 rounded-2xl border border-line bg-ink p-4 text-left shadow-[0_18px_50px_rgba(0,0,0,0.6)]">
+          <div className="flex items-center gap-2 text-sm font-bold text-sky-200">
+            <Lock className="h-4 w-4" strokeWidth={2} /> {L.title}
+          </div>
+          <div className="mt-1 text-xl font-extrabold">{formatPrice(amount || 0)}</div>
+          <p className="mt-2 text-xs leading-relaxed text-muted">{L.body}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Header() {
   const { t, lang, setLang, count, setCartOpen, user, userLoading, favoritesCount, balance, wallet } = useStore();
   const [open, setOpen] = useState(false);
@@ -388,6 +434,7 @@ export default function Header() {
                         demo
                       </span>
                     )}
+                {SHOW_BALANCE && <FrozenBalance amount={wallet?.frozen} lang={lang} />}
                   </span>
                   {/* TODO: Payme/Click ulangach qayta yoqing — balans to'ldirish vaqtincha o'chirilgan
                   <button
@@ -451,6 +498,9 @@ export default function Header() {
           </div>
 
           <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-4">
+            {loggedIn && SHOW_BALANCE && (
+              <div className="mb-3"><FrozenBalance block amount={wallet?.frozen} lang={lang} /></div>
+            )}
             {loggedIn && SHOW_BALANCE && (
               <div className="mb-3 flex items-center justify-between rounded-xl border border-line bg-panel px-3 py-2.5">
                 <div className="flex items-center gap-2">

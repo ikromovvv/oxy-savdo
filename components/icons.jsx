@@ -1,6 +1,7 @@
 // Sayt bo'ylab BARCHA ikonlar shu yerdan olinadi (lucide-react). Yangi ikon kerak bo'lsa —
 // shu faylga qo'shing va komponentlarda `import { ... } from '@/components/icons'` qiling.
 export {
+  Lock,
   ShoppingCart,
   Wallet,
   Plus,

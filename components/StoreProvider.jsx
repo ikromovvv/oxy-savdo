@@ -16,7 +16,7 @@ export function StoreProvider({ children }) {
   const [user, setUser] = useState(null);
   const [userLoading, setUserLoading] = useState(true);
   const [balance, setBalance] = useState(null); // null = noma'lum / kirmagan
-  const [wallet, setWallet] = useState({ real: 0, demo: 0, payable: 0 });
+  const [wallet, setWallet] = useState({ real: 0, demo: 0, frozen: 0, payable: 0 });
 
   useEffect(() => trackClicks(), []);
 
@@ -55,7 +55,7 @@ export function StoreProvider({ children }) {
       if (!r.ok) return setBalance(null);
       const d = await r.json();
       setBalance(Number.isFinite(d.balance) ? d.balance : null);
-      setWallet({ real: d.realBalance || 0, demo: d.demoBalance || 0, payable: d.payable || 0 });
+      setWallet({ real: d.realBalance || 0, demo: d.demoBalance || 0, frozen: d.frozenBalance || 0, payable: d.payable || 0 });
     } catch {
       /* eski qiymat qoladi */
     }

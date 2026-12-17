@@ -23,6 +23,7 @@ export async function GET() {
       balance: sum.balance,
       realBalance: sum.real,
       demoBalance: sum.demo,
+      frozenBalance: sum.frozen,
       payable: sum.payable,
       methods: availableProviders(),
       minDeposit: DEPOSIT_MIN_UZS,
