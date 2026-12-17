@@ -16,7 +16,8 @@ const content = {
     faq: [
       ['Qanday kiraman? Parolimni berishim kerakmi?', "Yo'q. «Steam orqali kirish» tugmasi sizni Steam'ning rasmiy sahifasiga olib boradi. U yerda kirasiz va Steam bizga faqat Steam ID'ingizni yuboradi. Parol va Steam Guard kodlari hech qachon so'ralmaydi."],
       ['Trade havolani qayerdan olaman?', "Steam'da Inventar → Trade takliflari → «Kim menga taklif yubora oladi?» sahifasiga kiring va havolani nusxalab, profilingizga saqlang. Inventaringiz ommaviy (public) bo'lishi kerak."],
-      ["Qanday to'lash mumkin?", "Payme yoki Click orqali, yoki sayt balansidan. Balansni oldindan to'ldirib qo'ysangiz, xarid bir bosishda bo'ladi."],
+      // ["Qanday to'lash mumkin?", "Payme yoki Click orqali, yoki sayt balansidan. Balansni oldindan to'ldirib qo'ysangiz, xarid bir bosishda bo'ladi."],
+            ["Qanday to'lash mumkin?", "Buyurtmadan keyin operator chat orqali siz bilan bog'lanib, to'lov tartibini aytadi."],
       ['Skin qancha vaqtda keladi?', "To'lovdan so'ng skinni sotuvchidan sotib olamiz va u Steam trade taklifi sifatida sizga yuboriladi. Jarayonni «Buyurtmalarim» sahifasida jonli kuzatishingiz mumkin."],
       ['Trade taklifini qanday qabul qilaman?', "«Buyurtmalarim» sahifasida «Steam'da ochish» tugmasini bosing yoki Steam ilovasida Trade takliflari bo'limiga kiring. Faqat buyurtmangizdagi skin bo'lgan taklifni qabul qiling — boshqa taklif va havolalarga ishonmang."],
       ['7 kunlik himoya nima?', "Valve qoidasiga ko'ra trade orqali kelgan skin 7 kun davomida Trade Protection ostida bo'ladi. Shu vaqtda skin sizniki, lekin bu muddat tugagach buyurtma «Yakunlandi» holatiga o'tadi."],
@@ -91,7 +92,8 @@ const content = {
     faq: [
       ['Как войти? Нужно ли давать пароль?', 'Нет. Кнопка «Войти через Steam» ведёт на официальную страницу Steam. Там вы входите, а Steam передаёт нам только ваш Steam ID. Пароль и коды Steam Guard не запрашиваются никогда.'],
       ['Где взять trade-ссылку?', 'В Steam: Инвентарь → Предложения обмена → «Кто может отправлять мне предложения?». Скопируйте ссылку и сохраните в профиле. Инвентарь должен быть открытым.'],
-      ['Как можно оплатить?', 'Через Payme или Click, либо с баланса на сайте. Если пополнить баланс заранее, покупка совершается в один клик.'],
+      // ['Как можно оплатить?', 'Через Payme или Click, либо с баланса на сайте. Если пополнить баланс заранее, покупка совершается в один клик.'],
+            ['Как можно оплатить?', 'После заказа оператор свяжется с вами в чате и объяснит порядок оплаты.'],
       ['Как быстро придёт скин?', 'После оплаты мы покупаем скин у продавца и отправляем его вам предложением обмена Steam. Ход выполнения можно смотреть на странице «Мои заказы».'],
       ['Как принять предложение обмена?', 'На странице «Мои заказы» нажмите «Открыть в Steam» или зайдите в раздел предложений обмена в приложении Steam. Принимайте только предложение с вашим скином — другим предложениям и ссылкам не верьте.'],
       ['Что такое 7-дневная защита?', 'По правилам Valve скин, полученный обменом, 7 дней находится под Trade Protection. Скин при этом уже ваш, а заказ получит статус «Завершён» по окончании срока.'],

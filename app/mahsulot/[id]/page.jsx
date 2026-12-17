@@ -61,7 +61,8 @@ export async function generateMetadata({ params }) {
     const desc = clip(
       `${skin.name} CS2 skinini OXY SAVDO'da sotib oling.` +
         (price ? ` Narx: ${price}.` : '') +
-        " UZS'da to'lov (Payme, Click), avtomatik yetkazish."
+        // " UZS'da to'lov (Payme, Click), avtomatik yetkazish."
+                " UZS'da narx, Steam trade orqali yetkazish."
     );
     let image = skin.image;
     if (!image) {

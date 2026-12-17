@@ -22,12 +22,14 @@ export const metadata = {
     template: '%s · OXY SAVDO',
   },
   description:
-    "OXY SAVDO (OXY SHOP): CS2 skinlarini sotib oling va soting, professional gaming kovriklar. UZS'da to'lov (Payme, Click), avtomatik yetkazish.",
+    // "OXY SAVDO (OXY SHOP): CS2 skinlarini sotib oling va soting, professional gaming kovriklar. UZS'da to'lov (Payme, Click), avtomatik yetkazish.",
+        "OXY SAVDO (OXY SHOP): CS2 skinlarini sotib oling va soting, professional gaming kovriklar. UZS'da narx, operator bilan chatda kelishuv, Steam trade orqali yetkazish.",
   keywords: [
     'oxy', 'oxyshop', 'oxy shop', 'oxysavdo', 'oxy savdo', 'oxystore', 'oxyship', 'oxy skin', 'oxy skinlar',
     'CS2 skin', 'CS2 skin sotib olish', 'CS2 skinlar narxi', 'skin savdo', 'skin sotish',
     'CS2 skin Uzbekistan', 'CS2 skin O\'zbekiston', 'CS2 скины Узбекистан', 'купить скины CS2',
-    'gaming kovrik', 'mousepad', 'Payme', 'Click', 'OXY SAVDO', 'skin marketplace',
+    // 'gaming kovrik', 'mousepad', 'Payme', 'Click', 'OXY SAVDO', 'skin marketplace',
+        'gaming kovrik', 'mousepad', 'OXY SAVDO', 'skin marketplace',
   ],
   category: 'games',
   formatDetection: { telephone: true, email: true, address: false },

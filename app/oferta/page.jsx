@@ -57,7 +57,8 @@ export default function OfertaPage() {
       <Sec n="5" title="To'lov">
         <Ul
           items={[
-            "To'lov Payme yoki Click to'lov tizimlari orqali yoki Saytdagi Balansdan amalga oshiriladi.",
+            // "To'lov Payme yoki Click to'lov tizimlari orqali yoki Saytdagi Balansdan amalga oshiriladi.",
+                        "To'lov usuli va tartibi operator bilan chat orqali kelishiladi.",
             "Bank kartasi ma'lumotlari Saytda kiritilmaydi va saqlanmaydi — ular faqat to'lov tizimining xavfsiz sahifasida kiritiladi.",
             "Buyurtma to'lov tasdiqlangandan keyin bajarishga qabul qilinadi.",
             "Balans to'ldirilganda summa Xaridorning hisobiga tushadi va faqat Saytdagi xaridlar uchun sarflanadi. Balans qoldig'ini qaytarish alohida ariza asosida ko'rib chiqiladi.",

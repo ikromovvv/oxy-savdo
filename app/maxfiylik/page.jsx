@@ -21,7 +21,8 @@ export default function PrivacyPage() {
           items={[
             <><b>Steam orqali kirishda:</b> SteamID, profil nomi va avatar (Steam OpenID orqali). Steam parolingizni biz hech qachon ko&apos;rmaymiz va so&apos;ramaymiz.</>,
             <><b>Buyurtma uchun:</b> ism, telefon raqami, Telegram foydalanuvchi nomi (ixtiyoriy), Steam Trade URL, buyurtma tarkibi va izohlar.</>,
-            <><b>To&apos;lov:</b> buyurtma summasi, to&apos;lov holati va tranzaksiya raqami. Bank kartasi ma&apos;lumotlari bizga berilmaydi va saqlanmaydi — ular faqat Payme/Click sahifasida kiritiladi.</>,
+            // <><b>To&apos;lov:</b> buyurtma summasi, to&apos;lov holati va tranzaksiya raqami. Bank kartasi ma&apos;lumotlari bizga berilmaydi va saqlanmaydi — ular faqat Payme/Click sahifasida kiritiladi.</>,
+            <><b>To&apos;lov:</b> buyurtma summasi, to&apos;lov holati va tranzaksiya raqami. Bank kartasi ma&apos;lumotlari bizga berilmaydi va saqlanmaydi.</>,
             <><b>Balans:</b> hisobingizdagi summa va operatsiyalar tarixi (to&apos;ldirish, xarid, qaytarish).</>,
             <><b>Texnik ma&apos;lumotlar:</b> IP manzil, brauzer turi, so&apos;rov vaqti (xavfsizlik va suiiste&apos;molchilikdan himoya uchun).</>,
           ]}
@@ -46,7 +47,7 @@ export default function PrivacyPage() {
         <Ul
           items={[
             "Steam (Valve) — kirish va skin yuborish;",
-            "Payme va Click — to'lovlarni qabul qilish;",
+            // "Payme va Click — to'lovlarni qabul qilish;",
             "Telegram — buyurtma xabarnomalari va kanal e'lonlari;",
             "Vercel (hosting), Neon (ma'lumotlar bazasi), Upstash (kesh) — Saytni ishlatish va ma'lumotlarni saqlash;",
             "Skin yetkazuvchi hamkorlar (masalan, Waxpeer/SkinsBack) — avtomatik yetkazish yoqilganda, faqat buyurtma bajarilishi uchun zarur ma'lumotlar bilan.",

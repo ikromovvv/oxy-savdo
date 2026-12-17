@@ -61,7 +61,8 @@ export default function ReturnsPage() {
       <Sec n="4" title="Pul qaytarish usuli va muddati">
         <Ul
           items={[
-            "Pul asosan to'lov qilingan usulga (Payme/Click) yoki xaridorning roziligi bilan Saytdagi Balansga qaytariladi.",
+            // "Pul asosan to'lov qilingan usulga (Payme/Click) yoki xaridorning roziligi bilan Saytdagi Balansga qaytariladi.",
+                        "Pul asosan to'lov qilingan usulga yoki xaridorning roziligi bilan qaytariladi (operator bilan chat orqali kelishiladi).",
             "Balansdan to'langan buyurtmalar uchun pul Balansga qaytariladi.",
             <>Qaytarish muddati: <Fill v={legal.refundDays} /> (bank va to&apos;lov tizimi jarayonlariga qarab).</>,
             "Demo (sinov) rejimidagi summalar haqiqiy pul emas va qaytarilmaydi.",

@@ -505,10 +505,10 @@ export default function HomeLanding() {
       {/* STATISTIKA */}
       <section className="mt-10 border-y border-line bg-white/[0.025]">
         <Reveal y={24}>
-          <div className="container-site grid grid-cols-2 gap-x-4 gap-y-8 py-9 text-center lg:grid-cols-4 lg:py-10">
+          <div className="container-site grid grid-cols-1 gap-x-4 gap-y-8 py-9 text-center sm:grid-cols-3 lg:py-10">
             {[
               [<CountUp key="a" value={Math.floor(total / 1000) * 1000} suffix="+" />, L.s1],
-              [<CountUp key="b" value={2} />, L.s2],
+              // [<CountUp key="b" value={2} />, L.s2],
               [<CountUp key="c" value={minPrice} />, L.s3],
               [<CountUp key="d" value={7} />, L.s4],
             ].map(([big, small], i) => (
