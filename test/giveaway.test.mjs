@@ -83,3 +83,9 @@ test(`yangi rozigrish: reset qatnashishni nolga tushiradi, Steam bog'lanishi saq
   const again = await store.upsertEntry({ tgId: 3001, username: 'x', name: 'X', subscribed: true });
   assert.equal(store.isEligible(again), true);
 });
+
+test(`/yutuq buyrug'i: username va skin nomi ajratiladi, matnda HTML qochiriladi`, () => {
+  assert.deepEqual(bot.parsePrize('/yutuq @hfhfhfh7778 Falchion Knife | Scorched'), { username: 'hfhfhfh7778', skin: 'Falchion Knife | Scorched' });
+  assert.equal(bot.parsePrize('/yutuq @ali'), null);
+  assert.ok(bot.prizeText('<b>x</b>').includes('&lt;b&gt;x'));
+});
