@@ -12,7 +12,7 @@ import { wearInfo, rarityInfo, rarityRgb, WEAR_TIERS, unlockLabel } from '@/lib/
 
 // Skin holati (exterior) — segmentlangan neon progress bar + taxminiy pointer.
 // minFloat/maxFloat (CSGO-API'dan) berilsa, erishib bo'lmaydigan oraliq xiralashadi.
-const LOW = { uz: 'Kam qoldi', ru: 'Осталось мало', en: 'Low stock' };
+const LOW = { uz: 'Kam qoldi', ru: 'Осталось мало', en: 'Low stock', es: 'Quedan pocas', kk: 'Аз қалды', tr: 'Az kaldı', zh: '库存紧张' };
 
 export function WearBar({ wear, minFloat, maxFloat, value }) {
   const w = wearInfo(wear);

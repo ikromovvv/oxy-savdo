@@ -3,12 +3,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { t as translate, isLang } from '@/lib/i18n';
 import { playSfx } from '@/lib/sfx';
+import { setPriceLang } from '@/lib/products';
 import { trackClicks, flyToCart } from '@/lib/fx';
 
 const StoreCtx = createContext(null);
 
 export function StoreProvider({ children }) {
   const [lang, setLang] = useState('uz');
+  if (typeof window !== 'undefined') setPriceLang(lang);
   const [items, setItems] = useState([]);
   const [favorites, setFavorites] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);

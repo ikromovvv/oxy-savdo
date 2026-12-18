@@ -185,6 +185,12 @@ export default function CartDrawer() {
       setOkRef(data.order?.ref || '');
       setStep('ok');
       playSfx('success');
+      // savdo ochildi -> operator bilan chat avtomatik ochiladi (buyurtma xabari chatda bor)
+      setTimeout(() => {
+        setCartOpen(false);
+        setStep('cart');
+        window.dispatchEvent(new Event('oxy:open-chat'));
+      }, 1800);
     } catch (err) {
       // server rad etgan aniq sabab (narx yangilandi, noto'g'ri trade URL ...) ko'rsatiladi
       setErrMsg(err?.message && err.message !== 'failed' ? err.message : '');

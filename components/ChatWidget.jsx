@@ -89,7 +89,7 @@ const ChatIcon = (p) => (
 
 export default function ChatWidget() {
   const pathname = usePathname();
-  const { user } = useStore();
+  const { user, lang } = useStore();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [unread, setUnread] = useState(0);
@@ -199,7 +199,7 @@ export default function ChatWidget() {
         ) : (
           <>
             <ChatIcon className="h-7 w-7" />
-            <span className="hidden text-sm font-semibold sm:inline">Yordam</span>
+            <span className="hidden text-sm font-semibold sm:inline">{{ uz: 'Yordam', ru: 'Помощь', en: 'Help', es: 'Ayuda', kk: 'Көмек', tr: 'Yardım', zh: '帮助' }[lang] || 'Help'}</span>
           </>
         )}
         {!open && unread > 0 && (

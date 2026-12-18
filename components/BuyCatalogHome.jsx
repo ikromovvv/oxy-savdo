@@ -18,6 +18,17 @@ const RARITY_DOT = {
 };
 const PAGE_SIZE = 60;
 
+// "Keyin ochiladi" bo'sh bo'lganda (yetkazib beruvchida hozir trade qulfidagi skin yo'q)
+const LATER_EMPTY = {
+  uz: "Hozircha keyin ochiladigan skin yo'q — barcha skinlar hozir olsa bo'ladi.",
+  ru: 'Сейчас нет скинов с отложенным открытием — все доступны сразу.',
+  en: 'No locked skins right now — everything is available immediately.',
+  es: 'Ahora no hay skins bloqueadas: todas están disponibles.',
+  kk: 'Қазір кейін ашылатын скин жоқ — бәрі бірден қолжетімді.',
+  tr: 'Şu an kilitli skin yok — hepsi hemen alınabilir.',
+  zh: '目前没有锁定的饰品，全部可立即购买。',
+};
+
 export default function BuyCatalogHome() {
   const { t, lang } = useStore();
 
@@ -26,7 +37,7 @@ export default function BuyCatalogHome() {
   const [wear, setWear] = useState('all');
   const [priceFrom, setPriceFrom] = useState('');
   const [priceTo, setPriceTo] = useState('');
-  const [sort, setSort] = useState('price_asc');
+  const [sort, setSort] = useState('price_desc');
   const [rarity, setRarity] = useState('all');
   const [availability, setAvailability] = useState('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -336,7 +347,7 @@ export default function BuyCatalogHome() {
             </div>
           ) : items.length === 0 ? (
             <div className="card p-8 text-center">
-              <p className="text-sm text-muted">{t('catalog_empty')}</p>
+              <p className="text-sm text-muted">{availability === 'later' ? LATER_EMPTY[lang] || LATER_EMPTY.en : t('catalog_empty')}</p>
             </div>
           ) : (
             <>
