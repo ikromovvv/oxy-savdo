@@ -89,3 +89,8 @@ test(`/yutuq buyrug'i: username va skin nomi ajratiladi, matnda HTML qochiriladi
   assert.equal(bot.parsePrize('/yutuq @ali'), null);
   assert.ok(bot.prizeText('<b>x</b>').includes('&lt;b&gt;x'));
 });
+
+test(`natija jadvali: ustunlar tekis, uzun ism qisqaradi, HTML qochiriladi`, () => {
+  const t = bot.winnersTable([{ tgName: 'Abdulaziz <b> juda uzun ism', tgUsername: 'iqbal_zidane' }]);
+  assert.ok(t.startsWith('<pre>') && t.includes('@iqbal_zidane') && t.includes('…') && !t.includes('<b>'));
+});
