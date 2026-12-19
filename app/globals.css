@@ -525,19 +525,16 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .hatch-go .globe-wrap { animation: globeIn 1.1s calc(var(--hb, .1s) + 1.4s) cubic-bezier(.2,1.25,.35,1) both, globeBob 7s calc(var(--hb, .1s) + 2.6s) ease-in-out infinite; }
 @keyframes globeIn { 0% { opacity: 0; transform: scale(.08) rotate(-40deg); } 40% { opacity: 1; } 100% { opacity: 1; transform: scale(1) rotate(0); } }
 @keyframes globeBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
-.egg-shell { position: absolute; left: 14%; right: 14%; top: 14%; bottom: 14%; pointer-events: none; border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, rgba(190,215,255,.45) 0, rgba(70,120,220,.55) 24%, rgba(24,52,120,.97) 58%, rgba(7,12,30,1) 100%);
-  border: 1px solid rgba(160,195,255,.35); box-shadow: 0 30px 90px rgba(0,0,0,.6), 0 0 60px rgba(90,150,255,.45), inset -24px -30px 60px rgba(0,0,0,.55); }
-.egg-shell::before, .egg-shell::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(180,210,255,.22); }
-.egg-shell::before { transform: scaleX(.45); }
-.egg-shell::after { transform: scaleY(.32); }
-.globe-wrap { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.egg-shell, .globe-shade { position: absolute; left: 12%; right: 12%; top: 12%; bottom: 12%; pointer-events: none; border-radius: 50%; }
+.egg-shell { background: radial-gradient(circle at 34% 28%, rgba(70,120,220,.9) 0, rgba(24,52,120,.98) 50%, rgba(7,12,30,1) 100%); box-shadow: 0 30px 90px rgba(0,0,0,.6), 0 0 70px rgba(90,150,255,.45); }
+/* shar hajmi: chetlari qoraygan, yuqori chapda yaltirash */
+.globe-shade { left: 9%; right: 9%; top: 9%; bottom: 9%; background: radial-gradient(circle at 32% 24%, rgba(255,255,255,.2) 0, transparent 30%), radial-gradient(circle at 50% 50%, transparent 46%, rgba(3,6,16,.45) 62%, transparent 71%); }
+.globe-wrap { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .globe-wrap.is-dragging, .globe-wrap.is-dragging * { cursor: grabbing; }
 .egg-scene { position: absolute; inset: 0; perspective: 3200px; transform-style: preserve-3d; }
-.egg-ring { position: absolute; left: 50%; width: 0; height: 0; transform-style: preserve-3d; transform: rotateY(var(--spin, 0deg)); }
-.egg-card { position: absolute; width: calc(var(--gs) * .17); height: calc(var(--gs) * .2); margin: calc(var(--gs) * -.1) 0 0 calc(var(--gs) * -.085);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 3px; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  border: 1px solid color-mix(in srgb, var(--rc) 40%, transparent); background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rc) 36%, rgba(16,19,30,.9)), rgba(13,16,28,.82) 80%); }
+.egg-rot { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(var(--tilt, 0deg)) rotateY(var(--spin, 0deg)); }
+.egg-card { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 2px; border-radius: 6px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border: 1px solid color-mix(in srgb, var(--rc) 45%, transparent); background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rc) 38%, #11141f), #0d101c 82%); }
 .egg-card img { flex: 1; min-height: 0; max-width: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
 .egg-name { width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; font-size: calc(var(--gs) * .021); line-height: 1.25; color: rgba(255,255,255,.75); }
 .egg-price { white-space: nowrap; font-size: calc(var(--gs) * .024); font-weight: 700; line-height: 1.25; color: #fff; }

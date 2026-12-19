@@ -330,17 +330,18 @@ function Egg({ color }) {
   );
 }
 
-// Skinlar yer shari sirtiga YOPISHIB turadi (radius .egg-shell bilan bir xil: sahnaning 0.36 qismi)
-const sphereRadius = (y) => Math.sqrt(Math.max(0, 0.36 ** 2 - y * y));
-const EGG_RINGS = [
-  { y: -0.22, n: 10 },
-  { y: 0, n: 12 },
-  { y: 0.22, n: 10 },
-].map((ring) => ({
-  ...ring,
-  r: +(sphereRadius(ring.y) * 0.99).toFixed(4),
-  lean: +((Math.asin(-ring.y / 0.36) * 180) / Math.PI).toFixed(1),
-}));
+// Shar to'liq skin bilan qoplanadi (qutblari ham): 7 ta kenglik kamari, kartalar orasida joy qolmaydi.
+// O'lchamlar sahna eniga nisbatan; R = .egg-shell radiusi.
+const R = 0.38;
+const BAND = Math.PI / 7;
+const GLOBE_CARDS = [-3, -2, -1, 0, 1, 2, 3].flatMap((b) => {
+  const lat = b * BAND;
+  const n = Math.max(6, Math.round((2 * Math.PI * R * Math.cos(lat)) / 0.175));
+  // eni kamarning ekvatorga yaqin (eng keng) chetiga qarab olinadi — tirqish qolmaydi
+  const w = 2 * R * Math.cos(Math.max(0, Math.abs(lat) - BAND / 2)) * Math.tan(Math.PI / n) * 1.04;
+  const h = 2 * R * Math.tan(BAND / 2) * 1.04;
+  return Array.from({ length: n }, (_, i) => ({ lat: (lat * 180) / Math.PI, lon: (360 / n) * i + (b % 2 ? 180 / n : 0), w: +w.toFixed(4), h: +h.toFixed(4) }));
+});
 
 // kartaga sig'adigan qisqa narx: 152 998 678 -> "153 mln so'm"
 const shortPrice = (v) => (v < 1e6 ? formatPrice(v) : `${(v / 1e6).toFixed(v < 1e7 ? 1 : 0)} mln ${formatPrice(0).replace(/^0\s*/, '')}`);
@@ -503,12 +504,8 @@ export default function HomeLanding() {
   }, []);
 
   const eggRef = useDragSpin();
-  // Tuxum sirtida 3 qator skin (rasm, nom, narx)
-  const rings = useMemo(() => {
-    if (!hero.length) return [];
-    let k = 0;
-    return EGG_RINGS.map((ring) => ({ ...ring, items: Array.from({ length: ring.n }, () => hero[k++ % hero.length]) }));
-  }, [hero]);
+  // Shar sirtidagi kartalar (skin kam bo'lsa takrorlanadi)
+  const cards = useMemo(() => (hero.length ? GLOBE_CARDS.map((c, i) => ({ ...c, p: hero[i % hero.length] })) : []), [hero]);
 
   const Cat = ({ type, big }) => {
     const c = cats[type];
@@ -578,27 +575,32 @@ export default function HomeLanding() {
           <div className="globe-wrap" ref={eggRef}>
             <div className="egg-shell" aria-hidden />
             <div className="egg-scene">
-              {rings.map((ring, ri) => (
-                <div key={ri} className="egg-ring" style={{ top: `${50 + ring.y * 100}%` }}>
-                  {ring.items.map((p, i) => (
-                    <Link
-                      key={`${p.id}-${i}`}
-                      href={`/mahsulot/${p.id}`}
-                      aria-label={`${p.name} ${formatPrice(p.price)}`}
-                      tabIndex={ri === 1 ? 0 : -1}
-                      draggable={false}
-                      className="egg-card"
-                      style={{ '--rc': rarityInfo(p).color, transform: `rotateY(${(360 / ring.n) * i}deg) translateZ(calc(var(--gs) * ${ring.r})) rotateX(${ring.lean}deg)` }}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.image} alt="" draggable={false} />
-                      <span className="egg-name">{p.name.replace(/\s*\([^)]*\)\s*$/, '').replace('StatTrak™ ', 'ST ')}</span>
-                      <span className="egg-price">{shortPrice(p.price)}</span>
-                    </Link>
-                  ))}
-                </div>
-              ))}
+              <div className="egg-rot">
+                {cards.map(({ p, lat, lon, w, h }, i) => (
+                  <Link
+                    key={`${p.id}-${i}`}
+                    href={`/mahsulot/${p.id}`}
+                    aria-label={`${p.name} ${formatPrice(p.price)}`}
+                    tabIndex={i < 12 ? 0 : -1}
+                    draggable={false}
+                    className="egg-card"
+                    style={{
+                      '--rc': rarityInfo(p).color,
+                      width: `calc(var(--gs) * ${w})`,
+                      height: `calc(var(--gs) * ${h})`,
+                      margin: `calc(var(--gs) * ${-h / 2}) 0 0 calc(var(--gs) * ${-w / 2})`,
+                      transform: `rotateY(${lon.toFixed(2)}deg) rotateX(${lat.toFixed(2)}deg) translateZ(calc(var(--gs) * ${R}))`,
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.image} alt="" draggable={false} />
+                    <span className="egg-name">{p.name.replace(/\s*\([^)]*\)\s*$/, '').replace('StatTrak™ ', 'ST ')}</span>
+                    <span className="egg-price">{shortPrice(p.price)}</span>
+                  </Link>
+                ))}
+              </div>
             </div>
+            <div className="globe-shade" aria-hidden />
           </div>
         </div>
       </section>
