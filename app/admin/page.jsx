@@ -11,6 +11,8 @@ import AdminLis from '@/components/admin/AdminLis';
 import AdminStats from '@/components/admin/AdminStats';
 import AdminSells from '@/components/admin/AdminSells';
 import AdminChats from '@/components/admin/AdminChats';
+import AdminContent from '@/components/admin/AdminContent';
+import AdminReviews from '@/components/admin/AdminReviews';
 import { ToastHost } from '@/components/admin/Toast';
 
 const chatIcon = <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.3A8 8 0 1 1 21 12Z" strokeLinecap="round" strokeLinejoin="round" />;
@@ -19,6 +21,8 @@ const NAV = [
   { key: 'dashboard', label: 'Panel', icon: Icon.grid },
   { key: 'chats', label: 'Chat', icon: chatIcon },
   { key: 'products', label: 'Mahsulotlar', icon: Icon.box },
+  { key: 'content', label: 'Kontent', icon: Icon.grid },
+  { key: 'reviews', label: 'Sharhlar', icon: Icon.star },
   { key: 'cs2shop', label: 'cs2shop', icon: Icon.wallet, provider: 'cs2shop' },
   { key: 'lis', label: 'LIS-SKINS', icon: Icon.wallet, provider: 'lis' },
 ];
@@ -318,6 +322,8 @@ export default function AdminPage() {
             {view.startsWith('stat_') && <AdminStats view={view} onGo={setView} />}
             {view === 'sells' && <AdminSells />}
             {view === 'chats' && <AdminChats onGo={setView} />}
+            {view === 'content' && <AdminContent />}
+            {view === 'reviews' && <AdminReviews />}
           </div>
         </main>
       </div>

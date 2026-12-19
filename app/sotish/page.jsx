@@ -123,7 +123,10 @@ export default function SotishPage() {
       });
       if (!res.ok) throw new Error('failed');
       setStep('ok');
-      try { window.dispatchEvent(new Event('oxy:open-chat')); } catch {}
+      try {
+        sessionStorage.setItem('oxy:deal', JSON.stringify({ type: 'sell', total, at: Date.now(), items: selectedItems.map((i) => ({ name: i.name, price: offer(i) })) }));
+        window.location.assign('/savdo');
+      } catch {}
     } catch {
       setStep('err');
     }

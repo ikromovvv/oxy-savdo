@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, Svg } from './ui';
 import OrderSkins from './OrderSkins';
+import { dayLabel, newDay } from '@/lib/chatDays';
 
 const timeOf = (ts) => {
   try {
@@ -56,6 +57,10 @@ export default function AdminChats({ onGo }) {
       if (!r.ok) return;
       const d = await r.json();
       if (activeRef.current !== id) return;
+      if (d.ids && !reset) {
+        const alive = new Set(d.ids);
+        setMessages((prev) => (prev.every((m) => alive.has(m.id)) ? prev : prev.filter((m) => alive.has(m.id))));
+      }
       if (d.messages?.length) {
         lastAt.current = Math.max(lastAt.current, ...d.messages.map((m) => m.at));
         setMessages((prev) => {
@@ -112,6 +117,14 @@ export default function AdminChats({ onGo }) {
     } finally {
       setSending(false);
     }
+  }
+
+  async function remove(id) {
+    if (!window.confirm("Xabar butunlay o'chirilsinmi?")) return;
+    const r = await fetch(`/api/admin/chats?steamid=${active}&id=${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => null);
+    if (!r?.ok) return setErr("O'chirib bo'lmadi");
+    setMessages((prev) => prev.filter((m) => m.id !== id));
+    loadThreads();
   }
 
   const cur = (threads || []).find((t) => t.steamid === active);
@@ -172,9 +185,11 @@ export default function AdminChats({ onGo }) {
             </div>
 
             <div ref={listRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4">
-              {messages.map((m) =>
-                m.from === 'system' ? (
-                  <div key={m.id} className="mx-auto max-w-[90%] rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100">
+              {messages.map((m, i) => (
+                <Fragment key={m.id}>
+                {newDay(messages, i) && <div className="py-1 text-center"><span className="rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/70">{dayLabel(m.at)}</span></div>}
+                {m.from === 'system' ? (
+                  <div className="mx-auto max-w-[90%] rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100">
                     {m.kind === 'order' && m.ref ? (
                       <>
                         {/* uzun ro'yxat qisqartiriladi — to'liq ro'yxat katalog oynasida */}
@@ -194,12 +209,14 @@ export default function AdminChats({ onGo }) {
                     )}
                     <div className="mt-1 flex items-center gap-3 text-[10px] opacity-70">
                       <span>{timeOf(m.at)}</span>
+                      <button onClick={() => remove(m.id)} className="underline">O'chirish</button>
                       {m.kind === 'sell' && <button onClick={() => onGo?.('sells')} className="underline">Arizani ochish</button>}
                       {(m.kind === 'order' || m.kind === 'paid') && <button onClick={() => onGo?.('orders')} className="underline">Buyurtmalarni ochish</button>}
                     </div>
                   </div>
                 ) : (
-                  <div key={m.id} className={`flex ${m.from === 'admin' ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`group flex items-center gap-1.5 ${m.from === 'admin' ? 'justify-end' : 'justify-start'}`}>
+                    <button type="button" onClick={() => remove(m.id)} aria-label="Xabarni o'chirish" className={`grid h-7 w-7 flex-none place-items-center rounded-full text-xs text-muted opacity-60 hover:text-rose-400 sm:opacity-0 sm:group-hover:opacity-100 ${m.from === 'admin' ? '' : 'order-last'}`}>✕</button>
                     <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.from === 'admin' ? 'rounded-br-md bg-white text-ink' : 'rounded-bl-md bg-white/10'}`}>
                       {m.img && (
                         <a href={`/api/chat/img/${m.img}`} target="_blank" rel="noreferrer" className="mb-1 block">
@@ -210,8 +227,9 @@ export default function AdminChats({ onGo }) {
                       <div className={`mt-0.5 text-[10px] ${m.from === 'admin' ? 'text-ink/50' : 'text-white/45'}`}>{timeOf(m.at)}</div>
                     </div>
                   </div>
-                )
-              )}
+                )}
+                </Fragment>
+              ))}
             </div>
 
             {err && <p className="px-4 pb-1 text-xs text-rose-400">{err}</p>}

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
-import { addMessage, getMessages, notifyAdmin, notifyAdminPhoto, saveImage, isJpeg, MAX_TEXT, MAX_IMG_BYTES } from '@/lib/chatStore';
+import { addMessage, deleteMessage, getMessages, notifyAdmin, notifyAdminPhoto, saveImage, isJpeg, MAX_TEXT, MAX_IMG_BYTES } from '@/lib/chatStore';
 import { rateLimit } from '@/lib/rateLimit';
 import { getOrder } from '@/lib/orderStore';
 
@@ -20,7 +20,7 @@ export async function GET(req) {
   const url = new URL(req.url);
   const after = Number(url.searchParams.get('after')) || 0;
   try {
-    const { messages, unread } = await getMessages(String(s.steamid), {
+    const { messages, ids, unread } = await getMessages(String(s.steamid), {
       after,
       side: 'user',
       markRead: url.searchParams.get('open') === '1',
@@ -35,10 +35,18 @@ export async function GET(req) {
         }
       } catch {}
     }
-    return NextResponse.json({ ok: true, messages, unread });
+    return NextResponse.json({ ok: true, messages, ids, unread });
   } catch (e) {
     return NextResponse.json({ ok: false, error: 'failed' }, { status: 500 });
   }
+}
+
+// DELETE /api/chat?id=<xabar> — faqat o'z xabari
+export async function DELETE(req) {
+  const s = me();
+  if (!s) return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
+  const ok = await deleteMessage(String(s.steamid), new URL(req.url).searchParams.get('id'), { ownOnly: true });
+  return NextResponse.json({ ok }, { status: ok ? 200 : 404 });
 }
 
 // POST /api/chat { text }

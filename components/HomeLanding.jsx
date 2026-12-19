@@ -5,6 +5,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Reviews from './Reviews';
 import { useStore } from './StoreProvider';
 import Reveal from './Reveal';
 import { ArrowRight } from './icons';
@@ -328,6 +329,13 @@ function Egg({ color }) {
   );
 }
 
+// y — markazdan balandlik, r — radius (ikkalasi sahna eniga nisbatan)
+const EGG_RINGS = [
+  { y: -0.24, r: 0.27, n: 7, dur: 30, dir: 'normal' },
+  { y: 0.005, r: 0.37, n: 9, dur: 38, dir: 'reverse' },
+  { y: 0.25, r: 0.32, n: 8, dur: 34, dir: 'normal' },
+];
+
 function Pill({ children }) {
   return <span className="inline-flex items-center rounded-xl border border-line bg-panel/70 px-3 py-1.5 text-xs font-semibold text-white/90">{children}</span>;
 }
@@ -485,19 +493,11 @@ export default function HomeLanding() {
     };
   }, []);
 
-  // Shar yuzasi to'la skin: Fibonacci taqsimoti bilan 48 ta plitka (skin kam bo'lsa takrorlanadi)
-  const orbit = useMemo(() => {
+  // Tuxum ichida 3 qator skin (rasm, nom, narx) — har qator gorizontal aylanadi
+  const rings = useMemo(() => {
     if (!hero.length) return [];
-    const N = 48;
-    const golden = Math.PI * (3 - Math.sqrt(5));
-    return Array.from({ length: N }, (_, i) => {
-      const y = 1 - (2 * (i + 0.5)) / N;
-      const r = Math.sqrt(1 - y * y);
-      const th = i * golden;
-      const x = Math.cos(th) * r;
-      const z = Math.sin(th) * r;
-      return { p: hero[i % hero.length], az: Math.atan2(x, z), el: Math.asin(y) };
-    });
+    let k = 0;
+    return EGG_RINGS.map((ring) => ({ ...ring, items: Array.from({ length: ring.n }, () => hero[k++ % hero.length]) }));
   }, [hero]);
 
   const Cat = ({ type, big }) => {
@@ -566,30 +566,29 @@ export default function HomeLanding() {
         >
           <Egg color="#ffffff" />
           <div className="globe-wrap">
-            <div className="globe">
-              <div className="globe-ball" aria-hidden />
-              <div className="globe-tilt">
-                <div className="globe-orbit">
-                  {orbit.map(({ p, az, el }, i) => {
-                    const r = rarityInfo(p);
-                    return (
-                      <Link
-                        key={`${p.id}-${i}`}
-                        href={`/mahsulot/${p.id}`}
-                        aria-label={p.name}
-                        tabIndex={i < 12 ? 0 : -1}
-                        className="globe-card"
-                        style={{ '--rc': r.color, transform: `rotateY(${az.toFixed(4)}rad) rotateX(${(-el).toFixed(4)}rad) translateZ(calc(var(--gs) * .37))` }}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.image} alt="" draggable={false} />
-                      </Link>
-                    );
-                  })}
+            <div className="egg-shell" aria-hidden />
+            <div className="egg-scene">
+              {rings.map((ring, ri) => (
+                <div key={ri} className="egg-ring" style={{ top: `${50 + ring.y * 100}%`, animationDuration: `${ring.dur}s`, animationDirection: ring.dir }}>
+                  {ring.items.map((p, i) => (
+                    <Link
+                      key={`${p.id}-${i}`}
+                      href={`/mahsulot/${p.id}`}
+                      aria-label={`${p.name} ${formatPrice(p.price)}`}
+                      tabIndex={ri === 1 ? 0 : -1}
+                      className="egg-card"
+                      style={{ '--rc': rarityInfo(p).color, transform: `rotateY(${(360 / ring.n) * i}deg) translateZ(calc(var(--gs) * ${ring.r}))` }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.image} alt="" draggable={false} />
+                      <span className="egg-name">{p.name.replace(/\s*\([^)]*\)\s*$/, '').replace('StatTrak™ ', 'ST ')}</span>
+                      <span className="egg-price">{formatPrice(p.price)}</span>
+                    </Link>
+                  ))}
                 </div>
-              </div>
+              ))}
             </div>
-            <div className="globe-glass" aria-hidden />
+            <div className="egg-glass" aria-hidden />
           </div>
         </div>
       </section>
@@ -664,6 +663,8 @@ export default function HomeLanding() {
           </div>
         </Reveal>
       </section>
+
+      <Reviews />
     </>
   );
 }

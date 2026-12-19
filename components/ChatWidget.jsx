@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useStore } from './StoreProvider';
+import { dayLabel, newDay } from '@/lib/chatDays';
 
 const QUICK = ['Skin sotmoqchiman', "Balans to'ldirmoqchiman", 'Buyurtma haqida savol'];
 // Buyurtma xabaridagi "• Nomi × 1 — narx" qatorlari: nomi bosilsa skin sahifasiga o'tadi
@@ -87,10 +88,11 @@ const ChatIcon = (p) => (
   </svg>
 );
 
-export default function ChatWidget() {
+// embedded — savdo sahifasi ichida doim ochiq panel
+export default function ChatWidget({ embedded = false }) {
   const pathname = usePathname();
   const { user, lang } = useStore();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(embedded);
   const [messages, setMessages] = useState([]);
   const [unread, setUnread] = useState(0);
   const [text, setText] = useState('');
@@ -103,7 +105,7 @@ export default function ChatWidget() {
   const openRef = useRef(false);
   openRef.current = open;
 
-  const hidden = pathname?.startsWith('/admin') || pathname?.startsWith('/rozigrish/app');
+  const hidden = pathname?.startsWith('/admin') || pathname?.startsWith('/rozigrish/app') || (!embedded && pathname === '/savdo');
 
   const poll = useCallback(async () => {
     try {
@@ -116,6 +118,11 @@ export default function ChatWidget() {
           const seen = new Set(prev.map((m) => m.id));
           return [...prev, ...d.messages.filter((m) => !seen.has(m.id))];
         });
+      }
+      if (d.ids) {
+        // boshqa tomonda o'chirilgan xabarlar ochiq oynadan ham ketadi
+        const alive = new Set(d.ids);
+        setMessages((prev) => (prev.every((m) => alive.has(m.id)) ? prev : prev.filter((m) => alive.has(m.id))));
       }
       setUnread(openRef.current ? 0 : d.unread || 0);
     } catch {
@@ -143,6 +150,13 @@ export default function ChatWidget() {
     window.addEventListener('oxy:open-chat', h);
     return () => window.removeEventListener('oxy:open-chat', h);
   }, []);
+
+  async function remove(id) {
+    if (!window.confirm("Xabar o'chirilsinmi?")) return;
+    const r = await fetch(`/api/chat?id=${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => null);
+    if (r?.ok) setMessages((prev) => prev.filter((m) => m.id !== id));
+    else setErr("O'chirib bo'lmadi");
+  }
 
   async function pickFile(e) {
     const f = e.target.files?.[0];
@@ -189,6 +203,7 @@ export default function ChatWidget() {
 
   return (
     <>
+      {!embedded && (
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Chatni yopish' : 'Chat'}
@@ -206,9 +221,10 @@ export default function ChatWidget() {
           <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">{unread > 9 ? '9+' : unread}</span>
         )}
       </button>
+      )}
 
       {open && (
-        <div className="chat-panel-in fixed inset-x-3 bottom-20 z-[55] flex max-h-[min(560px,calc(100vh-7rem))] flex-col overflow-hidden rounded-3xl border border-line bg-ink shadow-[0_20px_60px_rgba(0,0,0,0.6)] sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[380px]">
+        <div className={embedded ? 'flex h-[560px] flex-col overflow-hidden rounded-3xl border border-line bg-ink' : 'chat-panel-in fixed inset-x-3 bottom-20 z-[55] flex max-h-[min(560px,calc(100vh-7rem))] flex-col overflow-hidden rounded-3xl border border-line bg-ink shadow-[0_20px_60px_rgba(0,0,0,0.6)] sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[380px]'}>
           <div className="flex items-center gap-3 border-b border-line px-4 py-3">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-sm font-bold text-ink">O</span>
             <div className="min-w-0 flex-1">
@@ -232,9 +248,11 @@ export default function ChatWidget() {
                     Salom! Skin sotish, balans yoki buyurtma bo'yicha savolingizni yozing. Admin shu yerda javob beradi.
                   </div>
                 )}
-                {messages.map((m) =>
-                  m.from === 'system' ? (
-                    <div key={m.id} className="chat-msg-in rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100">
+                {messages.map((m, i) => (
+                  <Fragment key={m.id}>
+                  {newDay(messages, i) && <div className="py-1 text-center"><span className="rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/70">{dayLabel(m.at)}</span></div>}
+                  {m.from === 'system' ? (
+                    <div className="chat-msg-in rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100">
                       {m.kind === 'order' ? <OrderText m={m} onGo={() => setOpen(false)} /> : <div className="whitespace-pre-line">{m.text}</div>}
                       {m.kind === 'order' && (
                         <Link href="/buyurtmalarim" onClick={() => setOpen(false)} className="mt-2 inline-block rounded-lg border border-emerald-300/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-300/10">
@@ -244,7 +262,10 @@ export default function ChatWidget() {
                       <div className="mt-1 text-[10px] opacity-60">{timeOf(m.at)}</div>
                     </div>
                   ) : (
-                    <div key={m.id} className={`chat-msg-in flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}`}>
+                    <div className={`chat-msg-in group flex items-center gap-1.5 ${m.from === 'user' ? 'justify-end' : 'justify-start'}`}>
+                      {m.from === 'user' && (
+                        <button type="button" onClick={() => remove(m.id)} aria-label="Xabarni o'chirish" className="grid h-7 w-7 flex-none place-items-center rounded-full text-xs text-muted opacity-60 hover:bg-white/5 hover:text-rose-400 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100">✕</button>
+                      )}
                       <div className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.from === 'user' ? 'rounded-br-md bg-white text-ink' : 'rounded-bl-md bg-white/10 text-white'}`}>
                         {m.img && (
                           <a href={`/api/chat/img/${m.img}`} target="_blank" rel="noreferrer" className="mb-1 block">
@@ -255,8 +276,9 @@ export default function ChatWidget() {
                         <div className={`mt-0.5 text-[10px] ${m.from === 'user' ? 'text-ink/50' : 'text-white/45'}`}>{timeOf(m.at)}</div>
                       </div>
                     </div>
-                  )
-                )}
+                  )}
+                  </Fragment>
+                ))}
               </div>
 
               {messages.length === 0 && (

@@ -10,6 +10,7 @@ import Tracker from '@/components/Tracker';
 import ChatWidget from '@/components/ChatWidget';
 import Snow from '@/components/Snow';
 import BalanceNudge from '@/components/BalanceNudge';
+import PromoAd from '@/components/PromoAd';
 import { organizationLd, websiteLd } from '@/lib/seo';
 
 const SITE_URL = (
@@ -91,6 +92,7 @@ export default function RootLayout({ children }) {
           <ChatWidget />
           <Snow />
           <BalanceNudge />
+          <PromoAd />
         </StoreProvider>
       </body>
     </html>

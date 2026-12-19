@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/adminAuth';
-import { addMessage, getMessages, listThreads, MAX_TEXT } from '@/lib/chatStore';
+import { addMessage, deleteMessage, getMessages, listThreads, MAX_TEXT } from '@/lib/chatStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,8 +15,8 @@ export async function GET(req) {
     const steamid = url.searchParams.get('steamid');
     if (steamid) {
       const after = Number(url.searchParams.get('after')) || 0;
-      const { messages, meta } = await getMessages(steamid, { after, side: 'admin', markRead: true });
-      return NextResponse.json({ ok: true, messages, meta });
+      const { messages, ids, meta } = await getMessages(steamid, { after, side: 'admin', markRead: true });
+      return NextResponse.json({ ok: true, messages, ids, meta });
     }
     const threads = await listThreads();
     const unread = threads.reduce((a, t) => a + (t.unreadAdmin || 0), 0);
@@ -24,6 +24,14 @@ export async function GET(req) {
   } catch (e) {
     return NextResponse.json({ error: 'failed' }, { status: 500 });
   }
+}
+
+// DELETE /api/admin/chats?steamid=..&id=.. — istalgan xabarni o'chirish
+export async function DELETE(req) {
+  if (!isAdmin()) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  const q = new URL(req.url).searchParams;
+  const ok = await deleteMessage(String(q.get('steamid')), q.get('id'));
+  return NextResponse.json({ ok }, { status: ok ? 200 : 404 });
 }
 
 // POST /api/admin/chats { steamid, text } — admin javobi

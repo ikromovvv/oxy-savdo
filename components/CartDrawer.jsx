@@ -1,5 +1,7 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useStore } from './StoreProvider';
@@ -41,6 +43,7 @@ function Thumb({ it }) {
 
 export default function CartDrawer() {
   const { t, items: allItems, remove, removeMany, setQty, cartOpen, setCartOpen, clear, user, userLoading, lang, balance, wallet, refreshBalance } = useStore();
+  const router = useRouter();
   const [leaving, setLeaving] = useState({}); // o'chirilayotgan qatorlar (chiqish animatsiyasi uchun)
   const removeAnimated = (id) => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return remove(id);
@@ -183,14 +186,19 @@ export default function CartDrawer() {
       }
       if (data.paid) refreshBalance();
       setOkRef(data.order?.ref || '');
-      setStep('ok');
       playSfx('success');
-      // savdo ochildi -> operator bilan chat avtomatik ochiladi (buyurtma xabari chatda bor)
-      setTimeout(() => {
+      // savdo ochildi -> savdo oynasi (holat + operator bilan chat)
+      const id = data.order?.id || data.order?.ref;
+      if (user && id) {
+        try {
+          sessionStorage.setItem('oxy:deal', JSON.stringify({ type: 'buy', id, ref: data.order?.ref, total: data.order?.total, at: Date.now() }));
+        } catch {}
         setCartOpen(false);
         setStep('cart');
-        window.dispatchEvent(new Event('oxy:open-chat'));
-      }, 1800);
+        router.push(`/savdo?id=${encodeURIComponent(id)}`);
+        return;
+      }
+      setStep('ok');
     } catch (err) {
       // server rad etgan aniq sabab (narx yangilandi, noto'g'ri trade URL ...) ko'rsatiladi
       setErrMsg(err?.message && err.message !== 'failed' ? err.message : '');

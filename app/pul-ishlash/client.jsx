@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { useStore } from '@/components/StoreProvider';
 import Reveal from '@/components/Reveal';
 import { ArrowRight } from '@/components/icons';
@@ -65,27 +66,44 @@ export default function EarnClient() {
   const { lang } = useStore();
   const L = pick(TXT, lang);
 
-  const cards = [
-    { c: L.c1, href: '/sotish', ext: false },
-    { c: L.c2, href: '/rozigrish', ext: false },
-    { c: L.c3, href: site.telegram, ext: true },
-  ];
+  // admin paneldan tahrirlangan kontent (bo'lmasa — standart)
+  const [custom, setCustom] = useState(null);
+  useEffect(() => {
+    fetch('/api/content?key=earn', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => setCustom(d.data))
+      .catch(() => {});
+  }, []);
+
+  const cards = custom?.cards?.length
+    ? custom.cards.map((c) => ({ c: [c.title, c.text, c.button], href: c.href, ext: c.href.startsWith('https://'), image: c.image, video: c.video }))
+    : [
+        { c: L.c1, href: '/sotish', ext: false },
+        { c: L.c2, href: '/rozigrish', ext: false },
+        { c: L.c3, href: site.telegram, ext: true },
+      ];
 
   return (
     <section className="container-site max-w-5xl py-14">
       <Reveal>
         <span className="label">{L.kicker}</span>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{L.title}</h1>
-        <p className="mt-4 max-w-2xl text-muted">{L.sub}</p>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{custom?.title || L.title}</h1>
+        <p className="mt-4 max-w-2xl text-muted">{custom?.sub || L.sub}</p>
       </Reveal>
 
-      <Reveal stagger className="mt-10 grid gap-4 md:grid-cols-3">
-        {cards.map(({ c, href, ext }, i) => (
+      <Reveal stagger key={custom ? 'custom' : 'default'} className="mt-10 grid gap-4 md:grid-cols-3">
+        {cards.map(({ c, href, ext, image, video }, i) => (
           <div key={i} className="card flex flex-col p-6">
+            {video ? (
+              <video src={video} controls preload="metadata" playsInline className="mb-4 aspect-video w-full rounded-xl bg-black" />
+            ) : image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={image} alt="" className="mb-4 aspect-video w-full rounded-xl object-cover" />
+            ) : null}
             <div className="text-sm font-semibold text-accent">0{i + 1}</div>
             <h2 className="mt-3 text-lg font-semibold">{c[0]}</h2>
             <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">{c[1]}</p>
-            {ext ? (
+            {!href || !c[2] ? null : ext ? (
               <a href={href} target="_blank" rel="noreferrer" className="btn-primary mt-5">
                 {c[2]} <ArrowRight className="h-4 w-4" />
               </a>
