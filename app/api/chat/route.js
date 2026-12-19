@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { addMessage, deleteMessage, getMessages, notifyAdmin, notifyAdminPhoto, saveImage, isJpeg, MAX_TEXT, MAX_IMG_BYTES } from '@/lib/chatStore';
 import { rateLimit } from '@/lib/rateLimit';
+import { greetIfQuiet } from '@/lib/autoReply';
 import { getOrder } from '@/lib/orderStore';
 
 export const dynamic = 'force-dynamic';
@@ -100,6 +101,7 @@ export async function POST(req) {
         steamid: String(s.steamid),
       }).catch(() => {});
     }
+    await greetIfQuiet({ steamid: String(s.steamid), name: s.name, avatar: s.avatar }).catch(() => {});
     return NextResponse.json({ ok: true, message });
   } catch (e) {
     return NextResponse.json({ ok: false, error: 'failed' }, { status: 500 });

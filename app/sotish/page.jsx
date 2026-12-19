@@ -1,5 +1,7 @@
 'use client';
 
+import { saveDeal } from '@/lib/deal';
+
 import { RotateCw, SortLabel, Check } from '@/components/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@/components/StoreProvider';
@@ -124,7 +126,7 @@ export default function SotishPage() {
       if (!res.ok) throw new Error('failed');
       setStep('ok');
       try {
-        sessionStorage.setItem('oxy:deal', JSON.stringify({ type: 'sell', total, at: Date.now(), items: selectedItems.map((i) => ({ name: i.name, price: offer(i) })) }));
+        saveDeal({ type: 'sell', total, at: Date.now(), steamid: user?.steamid, items: selectedItems.map((i) => ({ name: i.name, price: offer(i), image: i.icon })) });
         window.location.assign('/savdo');
       } catch {}
     } catch {

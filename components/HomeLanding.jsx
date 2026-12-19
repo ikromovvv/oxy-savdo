@@ -330,17 +330,16 @@ function Egg({ color }) {
   );
 }
 
-// Skinlar tuxumga YOPISHIB turadi: radius va qiyalik .egg-shell shaklidan hisoblanadi
-// (yarim eni 0.33, balandligi 0.9 sahna; eng keng joyi markazdan 0.09 pastda — 60% / 40%)
-const eggRadius = (y) => 0.33 * Math.sqrt(Math.max(0, 1 - ((y - 0.09) / (y < 0.09 ? 0.54 : 0.36)) ** 2));
+// Skinlar yer shari sirtiga YOPISHIB turadi (radius .egg-shell bilan bir xil: sahnaning 0.36 qismi)
+const sphereRadius = (y) => Math.sqrt(Math.max(0, 0.36 ** 2 - y * y));
 const EGG_RINGS = [
-  { y: -0.24, n: 9 },
-  { y: 0, n: 11 },
-  { y: 0.24, n: 10 },
+  { y: -0.22, n: 10 },
+  { y: 0, n: 12 },
+  { y: 0.22, n: 10 },
 ].map((ring) => ({
   ...ring,
-  r: +(eggRadius(ring.y) * 0.99).toFixed(4),
-  lean: +((Math.atan((eggRadius(ring.y + 0.04) - eggRadius(ring.y - 0.04)) / 0.08) * 180) / Math.PI).toFixed(1),
+  r: +(sphereRadius(ring.y) * 0.99).toFixed(4),
+  lean: +((Math.asin(-ring.y / 0.36) * 180) / Math.PI).toFixed(1),
 }));
 
 // kartaga sig'adigan qisqa narx: 152 998 678 -> "153 mln so'm"

@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, Svg } from './ui';
 import OrderSkins from './OrderSkins';
+import OrderActions from './OrderActions';
 import { dayLabel, newDay } from '@/lib/chatDays';
 
 const timeOf = (ts) => {
@@ -203,6 +204,7 @@ export default function AdminChats({ onGo }) {
                         >
                           Skinlarni ko'rish
                         </button>
+                        <OrderActions orderRef={m.ref} />
                       </>
                     ) : (
                       <div className="whitespace-pre-line">{m.text}</div>

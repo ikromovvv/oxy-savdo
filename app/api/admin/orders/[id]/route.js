@@ -3,34 +3,11 @@ import { isAdmin } from '@/lib/adminAuth';
 import { getOrder, updateOrder, markOrderPaid } from '@/lib/orderStore';
 import { fulfillOrder, pollFulfillment } from '@/lib/fulfillment';
 import { settlePaidOrder, refundWalletOrder } from '@/lib/settle';
-import { getSkinMeta } from '@/lib/skinImages';
-import { listProducts } from '@/lib/productStore';
+import { withImages } from '@/lib/orderImages';
+import { autoReply, STATUS_TEXT } from '@/lib/autoReply';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30; // yetkazish (waitUntil) javobdan keyin ham tugashi uchun
-
-// Buyurtma bandlariga rasm va rarity rangini qo'shadi (buyurtmada rasm saqlanmaydi).
-async function withImages(items = []) {
-  const baseName = (it) =>
-    String(it.marketHashName || it.name || '')
-      .replace(/StatTrak™\s*|Souvenir\s+/g, '')
-      .replace(/\s*\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)\s*$/, '')
-      .trim();
-  const skins = items.filter((it) => it.kind === 'skin' || it.kind === 'tgskin');
-  const meta = skins.length ? await getSkinMeta(skins.map(baseName)).catch(() => ({})) : {};
-  const products = items.some((it) => it.kind === 'product')
-    ? new Map((await listProducts('all').catch(() => [])).map((p) => [p.id, p]))
-    : new Map();
-  return items.map((it) => {
-    const m = it.kind === 'product' ? null : meta[baseName(it)];
-    const p = products.get(it.id);
-    return {
-      ...it,
-      image: m?.image || p?.images?.[0] || p?.image || null,
-      rarityColor: m?.rarityColor || null,
-    };
-  });
-}
 
 // GET /api/admin/orders/[id]  — bitta buyurtma to'liq (faqat admin). ?images=1 — rasmlar bilan.
 export async function GET(req, { params }) {
@@ -100,6 +77,9 @@ export async function PATCH(req, { params }) {
     }
     // balansdan to'langan buyurtma bekor / qaytarilsa — pul hamyonga qaytadi
     if (before) await refundWalletOrder(before).catch((e) => console.error('[admin] refund:', e?.message));
+    // mijozga chatda xabar: yuborildi / yakunlandi / bekor qilindi
+    const sid = result.order?.steam?.steamid;
+    if (sid && STATUS_TEXT[body.status]) await autoReply({ steamid: String(sid) }, STATUS_TEXT[body.status](result.order.ref));
     return NextResponse.json({ order: result.order });
   } catch (e) {
     console.error('[api/admin/orders/[id] PATCH]', e.message);

@@ -1,7 +1,7 @@
 'use client';
 
 import { pick } from '@/lib/i18n';
-import { RotateCw, SlidersHorizontal, ChevronDown, SortLabel, X, Check } from './icons';
+import { RotateCw, SlidersHorizontal, ChevronDown, SortLabel, X, Check, Search } from './icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from './StoreProvider';
 import CatalogCard from './CatalogCard';
@@ -107,6 +107,19 @@ export default function BuyCatalogHome() {
     window.addEventListener('oxy:search', h);
     return () => window.removeEventListener('oxy:search', h);
   }, []);
+
+  // telefondagi qidiruv maydoni: header maydoni bilan bir xil hodisa orqali bog'langan
+  const [typed, setTyped] = useState('');
+  useEffect(() => setTyped((v) => (v.trim() === query ? v : query)), [query]);
+  useEffect(() => {
+    const value = typed.trim();
+    if (value === query) return undefined;
+    const timer = setTimeout(() => {
+      window.history.replaceState(null, '', value ? `${window.location.pathname}?q=${encodeURIComponent(value)}` : window.location.pathname);
+      window.dispatchEvent(new CustomEvent('oxy:search', { detail: value }));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [typed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function toggleWear(name) {
     const cur = wear === 'all' ? [] : wear.split(',');
@@ -301,6 +314,25 @@ export default function BuyCatalogHome() {
 
         {/* O'NG: GRID */}
         <div className="min-w-0 flex-1">
+          {/* mobil va planshet: qidiruv (kompyuterda u header'da) */}
+          <form role="search" onSubmit={(e) => { e.preventDefault(); e.currentTarget.querySelector('input').blur(); }} className="relative mb-2 lg:hidden">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
+            <input
+              type="text"
+              enterKeyHint="search"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder={t('catalog_search_ph')}
+              aria-label={t('catalog_search_ph')}
+              className="h-11 w-full rounded-xl border border-line bg-panel pl-10 pr-10 text-base outline-none placeholder:text-muted/70 focus:border-white/40"
+            />
+            {typed && (
+              <button type="button" onClick={() => setTyped('')} aria-label="clear" className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-muted hover:text-white">
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </form>
+
           {/* mobil: [Filtrlar] [Saralash] ........ soni */}
           <div className="mb-3 flex items-center gap-2 lg:hidden">
             <button

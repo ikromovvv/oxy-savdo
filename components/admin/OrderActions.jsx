@@ -1,0 +1,49 @@
+'use client';
+
+// Chatdagi buyurtma xabari ostida: joriy holat va keyingi qadam tugmalari
+import { useCallback, useEffect, useState } from 'react';
+
+const LABEL = { new: 'Yangi', pending: "To'lov kutilmoqda", paid: "To'landi", fulfilling: 'Yuborilmoqda', sent: 'Yuborildi', done: 'Yakunlandi', cancelled: 'Bekor qilindi', refunded: 'Qaytarildi' };
+const NEXT = { new: ['paid', 'cancelled'], pending: ['paid', 'cancelled'], paid: ['sent', 'cancelled'], fulfilling: ['sent', 'cancelled'], sent: ['done'] };
+const ACTION = { paid: "To'lov keldi", sent: 'Skin yubordim', done: 'Yakunlash', cancelled: 'Bekor qilish' };
+
+export default function OrderActions({ orderRef }) {
+  const [order, setOrder] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const load = useCallback(
+    () =>
+      fetch(`/api/admin/orders/${encodeURIComponent(orderRef)}`, { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => d.order && setOrder(d.order))
+        .catch(() => {}),
+    [orderRef]
+  );
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function set(status) {
+    if (!window.confirm(`${orderRef}: «${ACTION[status]}» tasdiqlansinmi?`)) return;
+    setBusy(true);
+    setErr('');
+    const r = await fetch(`/api/admin/orders/${order.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }).catch(() => null);
+    if (!r?.ok) setErr("Saqlab bo'lmadi");
+    await load();
+    setBusy(false);
+  }
+
+  if (!order) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold">{LABEL[order.status] || order.status}</span>
+      {(NEXT[order.status] || []).map((s) => (
+        <button key={s} type="button" disabled={busy} onClick={() => set(s)} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50 ${s === 'cancelled' ? 'border border-rose-500/50 text-rose-300' : 'bg-white text-ink'}`}>
+          {ACTION[s]}
+        </button>
+      ))}
+      {err && <span className="text-[11px] text-rose-400">{err}</span>}
+    </div>
+  );
+}

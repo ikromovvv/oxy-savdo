@@ -1,6 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { saveDeal } from '@/lib/deal';
+import CartDeal from './CartDeal';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
@@ -190,9 +192,7 @@ export default function CartDrawer() {
       // savdo ochildi -> savdo oynasi (holat + operator bilan chat)
       const id = data.order?.id || data.order?.ref;
       if (user && id) {
-        try {
-          sessionStorage.setItem('oxy:deal', JSON.stringify({ type: 'buy', id, ref: data.order?.ref, total: data.order?.total, at: Date.now() }));
-        } catch {}
+        saveDeal({ type: 'buy', id, ref: data.order?.ref, total: data.order?.total, at: Date.now(), steamid: user.steamid, items: items.map((i) => ({ name: i.name, price: i.price, image: i.image })) });
         setCartOpen(false);
         setStep('cart');
         router.push(`/savdo?id=${encodeURIComponent(id)}`);
@@ -245,6 +245,7 @@ export default function CartDrawer() {
 
         {step === 'cart' && (
           <>
+            <CartDeal onGo={close} />
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-2">
               {allItems.length === 0 ? (
                 <div className="grid place-items-center gap-3 py-14 text-center">

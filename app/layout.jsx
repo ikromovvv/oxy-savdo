@@ -11,6 +11,7 @@ import ChatWidget from '@/components/ChatWidget';
 import Snow from '@/components/Snow';
 import BalanceNudge from '@/components/BalanceNudge';
 import PromoAd from '@/components/PromoAd';
+import DealDock from '@/components/DealDock';
 import { organizationLd, websiteLd } from '@/lib/seo';
 
 const SITE_URL = (
@@ -93,6 +94,7 @@ export default function RootLayout({ children }) {
           <Snow />
           <BalanceNudge />
           <PromoAd />
+          <DealDock />
         </StoreProvider>
       </body>
     </html>

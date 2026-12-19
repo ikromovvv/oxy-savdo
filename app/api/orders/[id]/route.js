@@ -3,6 +3,7 @@ import { getOrder } from '@/lib/orderStore';
 import { pollFulfillment, maybeAutoFulfill } from '@/lib/fulfillment';
 import { waitUntil } from '@vercel/functions';
 import { STATUS_LABEL } from '@/lib/orderStore';
+import { withImages } from '@/lib/orderImages';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 20;
@@ -48,7 +49,7 @@ export async function GET(_req, { params }) {
         total: o.total,
         createdAt: o.createdAt,
         updatedAt: o.updatedAt,
-        items: o.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price })),
+        items: (await withImages(o.items)).map((i) => ({ name: i.name, qty: i.qty, price: i.price, image: i.image })),
         history: (o.history || []).map((h) => ({ at: h.at, status: h.status })),
       },
     });

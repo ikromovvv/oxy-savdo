@@ -18,7 +18,11 @@ export function ProductMedia({ product, className = '', innerRef, src, priority 
   // kartada 384x288 yetarli (512x384 ga nisbatan ~45% yengil); katta rasm (priority) — 512x384
   // Steam rasmlari o'zimizning keshlovchi proksi orqali (O'zbekistondan Steam CDN sekin) — /api/simg
   const steamHash = isSteamImage ? rawImage.split('/economy/image/')[1] : null;
-  const image = steamHash ? `/api/simg/${steamHash}?s=${priority ? 512 : 384}` : rawImage;
+  const proxied = steamHash ? `/api/simg/${steamHash}?s=${priority ? 512 : 384}` : rawImage;
+  // rasm ochilmasa: avval to'g'ridan-to'g'ri manbadan, u ham bo'lmasa — nomi (buzilgan "?" belgisi o'rniga)
+  const [failed, setFailed] = useState({ of: '', n: 0 });
+  const tries = failed.of === rawImage ? failed.n : 0;
+  const image = tries === 0 ? proxied : tries === 1 && proxied !== rawImage ? rawImage : '';
 
   return (
     <div className={`product-media relative overflow-hidden ${className}`}>
@@ -34,6 +38,7 @@ export function ProductMedia({ product, className = '', innerRef, src, priority 
             draggable={false}
             loading={priority ? 'eager' : 'lazy'}
             decoding="async"
+            onError={() => setFailed({ of: rawImage, n: tries + 1 })}
             className={
               isSteamImage
                 ? 'h-full w-full scale-105 object-contain p-2'

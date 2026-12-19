@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useStore } from './StoreProvider';
 import { dayLabel, newDay } from '@/lib/chatDays';
+import DealThumb from './DealThumb';
 
 const QUICK = ['Skin sotmoqchiman', "Balans to'ldirmoqchiman", 'Buyurtma haqida savol'];
 // Buyurtma xabaridagi "• Nomi × 1 — narx" qatorlari: nomi bosilsa skin sahifasiga o'tadi
@@ -31,12 +32,14 @@ function OrderText({ m, onGo }) {
         const name = ln.slice(2).split(' × ')[0];
         const href = it ? hrefOf(it) : `/skinlar?q=${encodeURIComponent(name)}`;
         return (
-          <div key={i}>
-            •{' '}
-            <Link href={href} onClick={onGo} className="underline decoration-emerald-300/40 underline-offset-2 hover:decoration-emerald-200">
-              {name}
-            </Link>
-            {ln.slice(2 + name.length)}
+          <div key={i} className="my-1 flex items-center gap-2">
+            {it?.image ? <DealThumb src={it.image} className="h-11 w-14" /> : '•'}
+            <span className="min-w-0">
+              <Link href={href} onClick={onGo} className="underline decoration-emerald-300/40 underline-offset-2 hover:decoration-emerald-200">
+                {name}
+              </Link>
+              {ln.slice(2 + name.length)}
+            </span>
           </div>
         );
       })}
@@ -214,7 +217,7 @@ export default function ChatWidget({ embedded = false }) {
         ) : (
           <>
             <ChatIcon className="h-7 w-7" />
-            <span className="hidden text-sm font-semibold sm:inline">{{ uz: 'Yordam', ru: 'Помощь', en: 'Help', es: 'Ayuda', kk: 'Көмек', tr: 'Yardım', zh: '帮助' }[lang] || 'Help'}</span>
+            <span className="hidden text-sm font-semibold sm:inline">{{ ru: 'Админ', kk: 'Админ', zh: '管理员' }[lang] || 'Admin'}</span>
           </>
         )}
         {!open && unread > 0 && (
@@ -228,7 +231,7 @@ export default function ChatWidget({ embedded = false }) {
           <div className="flex items-center gap-3 border-b border-line px-4 py-3">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-sm font-bold text-ink">O</span>
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold">OXY yordam</div>
+              <div className="text-sm font-semibold">OXY admin</div>
               <div className="text-[11px] text-muted">Admin odatda tez javob beradi</div>
             </div>
           </div>

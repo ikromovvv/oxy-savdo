@@ -1,3 +1,4 @@
+import { autoReply, SELL_THANKS } from '@/lib/autoReply';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
@@ -107,6 +108,7 @@ export async function POST(req) {
             `Admin tez orada siz bilan bog'lanadi.`,
         }
       );
+      await autoReply({ steamid: String(session.steamid), name: session.name }, SELL_THANKS);
     } catch (e) {
       console.error('[sell] chat xabari yozilmadi:', e?.message);
     }
