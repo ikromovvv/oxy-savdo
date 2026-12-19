@@ -538,6 +538,10 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .egg-card img { flex: 1; min-height: 0; max-width: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
 .egg-name { width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; font-size: calc(var(--gs) * .021); line-height: 1.25; color: rgba(255,255,255,.75); }
 .egg-price { white-space: nowrap; font-size: calc(var(--gs) * .024); font-weight: 700; line-height: 1.25; color: #fff; }
+.globe-cap { position: absolute; display: grid; place-items: center; border-radius: 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border: 1px solid rgba(160,195,255,.4); background: radial-gradient(circle at 50% 40%, #2a4f9e, #0d1430 75%); font-weight: 800; letter-spacing: .12em; font-size: calc(var(--gs) * .06); color: rgba(255,255,255,.85); }
+/* telefonda nom sig'maydi: faqat rasm va kattaroq narx */
+@media (max-width: 640px) { .egg-name { display: none; } .egg-price { font-size: calc(var(--gs) * .029); } }
 .egg-card:hover { border-color: var(--rc); box-shadow: 0 0 16px var(--rc); }
 @media (prefers-reduced-motion: reduce) {
   .globe-wrap { opacity: 1; animation: none !important; }

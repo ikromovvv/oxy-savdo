@@ -287,7 +287,7 @@ function CountUp({ value, suffix = '' }) {
       io.disconnect();
       const t0 = performance.now();
       const step = (t) => {
-        const k = Math.min(1, (t - t0) / 1300);
+        const k = Math.max(0, Math.min(1, (t - t0) / 1300)); // birinchi kadr t0 dan oldin bo'lishi mumkin
         setV(Math.round(value * (1 - Math.pow(1 - k, 3))));
         if (k < 1) raf = requestAnimationFrame(step);
       };
@@ -330,11 +330,13 @@ function Egg({ color }) {
   );
 }
 
-// Shar to'liq skin bilan qoplanadi (qutblari ham): 7 ta kenglik kamari, kartalar orasida joy qolmaydi.
+// Shar to'liq skin bilan qoplanadi: 5 ta kenglik kamari (qutblarda dumaloq qopqoq), kartalar orasida joy qolmaydi.
 // O'lchamlar sahna eniga nisbatan; R = .egg-shell radiusi.
 const R = 0.38;
 const BAND = Math.PI / 7;
-const GLOBE_CARDS = [-3, -2, -1, 0, 1, 2, 3].flatMap((b) => {
+// qopqoq: eng chetki kamar tugagan kenglikda turadi
+const CAP = { z: +(R * Math.sin(2.5 * BAND)).toFixed(4), d: +(2 * R * Math.cos(2.5 * BAND) * 1.08).toFixed(4) };
+const GLOBE_CARDS = [-2, -1, 0, 1, 2].flatMap((b) => {
   const lat = b * BAND;
   const n = Math.max(6, Math.round((2 * Math.PI * R * Math.cos(lat)) / 0.175));
   // eni kamarning ekvatorga yaqin (eng keng) chetiga qarab olinadi — tirqish qolmaydi
@@ -597,6 +599,11 @@ export default function HomeLanding() {
                     <span className="egg-name">{p.name.replace(/\s*\([^)]*\)\s*$/, '').replace('StatTrak™ ', 'ST ')}</span>
                     <span className="egg-price">{shortPrice(p.price)}</span>
                   </Link>
+                ))}
+                {[90, -90].map((lat) => (
+                  <span key={lat} aria-hidden className="globe-cap" style={{ width: `calc(var(--gs) * ${CAP.d})`, height: `calc(var(--gs) * ${CAP.d})`, margin: `calc(var(--gs) * ${-CAP.d / 2}) 0 0 calc(var(--gs) * ${-CAP.d / 2})`, transform: `rotateX(${lat}deg) translateZ(calc(var(--gs) * ${CAP.z}))` }}>
+                    OXY
+                  </span>
                 ))}
               </div>
             </div>
