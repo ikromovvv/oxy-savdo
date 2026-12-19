@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Reviews from './Reviews';
 import useDragSpin from '@/lib/useDragSpin';
+import { CAP, globeFaces } from '@/lib/globeGeometry';
 import { useStore } from './StoreProvider';
 import Reveal from './Reveal';
 import { ArrowRight } from './icons';
@@ -330,20 +331,7 @@ function Egg({ color }) {
   );
 }
 
-// Shar to'liq skin bilan qoplanadi: 5 ta kenglik kamari (qutblarda dumaloq qopqoq), kartalar orasida joy qolmaydi.
-// O'lchamlar sahna eniga nisbatan; R = .egg-shell radiusi.
-const R = 0.38;
-const BAND = Math.PI / 7;
-// qopqoq: eng chetki kamar tugagan kenglikda turadi
-const CAP = { z: +(R * Math.sin(2.5 * BAND)).toFixed(4), d: +(2 * R * Math.cos(2.5 * BAND) * 1.08).toFixed(4) };
-const GLOBE_CARDS = [-2, -1, 0, 1, 2].flatMap((b) => {
-  const lat = b * BAND;
-  const n = Math.max(6, Math.round((2 * Math.PI * R * Math.cos(lat)) / 0.175));
-  // eni kamarning ekvatorga yaqin (eng keng) chetiga qarab olinadi — tirqish qolmaydi
-  const w = 2 * R * Math.cos(Math.max(0, Math.abs(lat) - BAND / 2)) * Math.tan(Math.PI / n) * 1.04;
-  const h = 2 * R * Math.tan(BAND / 2) * 1.04;
-  return Array.from({ length: n }, (_, i) => ({ lat: (lat * 180) / Math.PI, lon: (360 / n) * i + (b % 2 ? 180 / n : 0), w: +w.toFixed(4), h: +h.toFixed(4) }));
-});
+const GLOBE_FACES = globeFaces();
 
 // kartaga sig'adigan qisqa narx: 152 998 678 -> "153 mln so'm"
 const shortPrice = (v) => (v < 1e6 ? formatPrice(v) : `${(v / 1e6).toFixed(v < 1e7 ? 1 : 0)} mln ${formatPrice(0).replace(/^0\s*/, '')}`);
@@ -507,7 +495,7 @@ export default function HomeLanding() {
 
   const eggRef = useDragSpin();
   // Shar sirtidagi kartalar (skin kam bo'lsa takrorlanadi)
-  const cards = useMemo(() => (hero.length ? GLOBE_CARDS.map((c, i) => ({ ...c, p: hero[i % hero.length] })) : []), [hero]);
+  const cards = useMemo(() => (hero.length ? GLOBE_FACES.map((c, i) => ({ ...c, p: hero[i % hero.length] })) : []), [hero]);
 
   const Cat = ({ type, big }) => {
     const c = cats[type];
@@ -578,20 +566,21 @@ export default function HomeLanding() {
             <div className="egg-shell" aria-hidden />
             <div className="egg-scene">
               <div className="egg-rot">
-                {cards.map(({ p, lat, lon, w, h }, i) => (
+                {cards.map(({ p, lon, w, h, y, z, tilt, clip, upper }, i) => (
                   <Link
                     key={`${p.id}-${i}`}
                     href={`/mahsulot/${p.id}`}
                     aria-label={`${p.name} ${formatPrice(p.price)}`}
-                    tabIndex={i < 12 ? 0 : -1}
+                    tabIndex={i >= 12 && i < 24 ? 0 : -1}
                     draggable={false}
-                    className="egg-card"
+                    className={`egg-card ${upper ? 'is-upper' : 'is-lower'}`}
                     style={{
                       '--rc': rarityInfo(p).color,
                       width: `calc(var(--gs) * ${w})`,
                       height: `calc(var(--gs) * ${h})`,
                       margin: `calc(var(--gs) * ${-h / 2}) 0 0 calc(var(--gs) * ${-w / 2})`,
-                      transform: `rotateY(${lon.toFixed(2)}deg) rotateX(${lat.toFixed(2)}deg) translateZ(calc(var(--gs) * ${R}))`,
+                      clipPath: clip,
+                      transform: `rotateY(${lon}deg) translate3d(0, calc(var(--gs) * ${y}), calc(var(--gs) * ${z})) rotateX(${tilt}deg) scale(1.008)`,
                     }}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -601,7 +590,7 @@ export default function HomeLanding() {
                   </Link>
                 ))}
                 {[90, -90].map((lat) => (
-                  <span key={lat} aria-hidden className="globe-cap" style={{ width: `calc(var(--gs) * ${CAP.d})`, height: `calc(var(--gs) * ${CAP.d})`, margin: `calc(var(--gs) * ${-CAP.d / 2}) 0 0 calc(var(--gs) * ${-CAP.d / 2})`, transform: `rotateX(${lat}deg) translateZ(calc(var(--gs) * ${CAP.z}))` }}>
+                  <span key={lat} aria-hidden className="globe-cap" style={{ width: `calc(var(--gs) * ${CAP.d})`, height: `calc(var(--gs) * ${CAP.d})`, margin: `calc(var(--gs) * ${-CAP.d / 2}) 0 0 calc(var(--gs) * ${-CAP.d / 2})`, clipPath: CAP.clip, transform: `rotateX(${lat}deg) translateZ(calc(var(--gs) * ${CAP.z})) scale(1.008)` }}>
                     OXY
                   </span>
                 ))}
