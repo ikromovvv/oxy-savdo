@@ -530,15 +530,14 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
   border: 1px solid rgba(255,255,255,.14); box-shadow: 0 30px 90px rgba(0,0,0,.6), 0 0 90px rgba(120,150,255,.18); }
 .globe-wrap { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .globe-wrap.is-dragging, .globe-wrap.is-dragging * { cursor: grabbing; }
-.egg-scene { position: absolute; inset: 0; perspective: 1500px; transform-style: preserve-3d; }
-.egg-tilt { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--tilt, 0deg)); }
+.egg-scene { position: absolute; inset: 0; perspective: 3200px; transform-style: preserve-3d; }
 .egg-ring { position: absolute; left: 50%; width: 0; height: 0; transform-style: preserve-3d; transform: rotateY(var(--spin, 0deg)); }
-.egg-card { position: absolute; width: calc(var(--gs) * .19); height: calc(var(--gs) * .18); margin: calc(var(--gs) * -.09) 0 0 calc(var(--gs) * -.095);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px; border-radius: 10px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  border: 1px solid color-mix(in srgb, var(--rc) 45%, transparent); background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rc) 38%, #10131c), #0d1018 78%); }
+.egg-card { position: absolute; width: calc(var(--gs) * .17); height: calc(var(--gs) * .2); margin: calc(var(--gs) * -.1) 0 0 calc(var(--gs) * -.085);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 3px; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border: 1px solid color-mix(in srgb, var(--rc) 40%, transparent); background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rc) 36%, rgba(16,19,30,.9)), rgba(13,16,28,.82) 80%); }
 .egg-card img { flex: 1; min-height: 0; max-width: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
-.egg-name { width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; font-size: calc(var(--gs) * .022); line-height: 1.25; color: rgba(255,255,255,.75); }
-.egg-price { white-space: nowrap; font-size: calc(var(--gs) * .025); font-weight: 700; line-height: 1.25; color: #fff; }
+.egg-name { width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; font-size: calc(var(--gs) * .021); line-height: 1.25; color: rgba(255,255,255,.75); }
+.egg-price { white-space: nowrap; font-size: calc(var(--gs) * .024); font-weight: 700; line-height: 1.25; color: #fff; }
 .egg-card:hover { border-color: var(--rc); box-shadow: 0 0 16px var(--rc); }
 @media (prefers-reduced-motion: reduce) {
   .globe-wrap { opacity: 1; animation: none !important; }

@@ -330,12 +330,21 @@ function Egg({ color }) {
   );
 }
 
-// Skinlar tuxum SIRTIDA: y — markazdan balandlik, r — radius (sahna eniga nisbatan), lean — sirt qiyaligi
+// Skinlar tuxumga YOPISHIB turadi: radius va qiyalik .egg-shell shaklidan hisoblanadi
+// (yarim eni 0.33, balandligi 0.9 sahna; eng keng joyi markazdan 0.09 pastda — 60% / 40%)
+const eggRadius = (y) => 0.33 * Math.sqrt(Math.max(0, 1 - ((y - 0.09) / (y < 0.09 ? 0.54 : 0.36)) ** 2));
 const EGG_RINGS = [
-  { y: -0.25, r: 0.33, n: 8, lean: 24 },
-  { y: 0.01, r: 0.4, n: 10, lean: 3 },
-  { y: 0.26, r: 0.36, n: 9, lean: -20 },
-];
+  { y: -0.24, n: 9 },
+  { y: 0, n: 11 },
+  { y: 0.24, n: 10 },
+].map((ring) => ({
+  ...ring,
+  r: +(eggRadius(ring.y) * 0.99).toFixed(4),
+  lean: +((Math.atan((eggRadius(ring.y + 0.04) - eggRadius(ring.y - 0.04)) / 0.08) * 180) / Math.PI).toFixed(1),
+}));
+
+// kartaga sig'adigan qisqa narx: 152 998 678 -> "153 mln so'm"
+const shortPrice = (v) => (v < 1e6 ? formatPrice(v) : `${(v / 1e6).toFixed(v < 1e7 ? 1 : 0)} mln ${formatPrice(0).replace(/^0\s*/, '')}`);
 
 function Pill({ children }) {
   return <span className="inline-flex items-center rounded-xl border border-line bg-panel/70 px-3 py-1.5 text-xs font-semibold text-white/90">{children}</span>;
@@ -570,7 +579,6 @@ export default function HomeLanding() {
           <div className="globe-wrap" ref={eggRef}>
             <div className="egg-shell" aria-hidden />
             <div className="egg-scene">
-              <div className="egg-tilt">
               {rings.map((ring, ri) => (
                 <div key={ri} className="egg-ring" style={{ top: `${50 + ring.y * 100}%` }}>
                   {ring.items.map((p, i) => (
@@ -586,12 +594,11 @@ export default function HomeLanding() {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={p.image} alt="" draggable={false} />
                       <span className="egg-name">{p.name.replace(/\s*\([^)]*\)\s*$/, '').replace('StatTrak™ ', 'ST ')}</span>
-                      <span className="egg-price">{formatPrice(p.price)}</span>
+                      <span className="egg-price">{shortPrice(p.price)}</span>
                     </Link>
                   ))}
                 </div>
               ))}
-              </div>
             </div>
           </div>
         </div>
