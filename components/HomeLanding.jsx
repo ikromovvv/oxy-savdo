@@ -6,6 +6,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Reviews from './Reviews';
+import useDragSpin from '@/lib/useDragSpin';
 import { useStore } from './StoreProvider';
 import Reveal from './Reveal';
 import { ArrowRight } from './icons';
@@ -329,11 +330,11 @@ function Egg({ color }) {
   );
 }
 
-// y — markazdan balandlik, r — radius (ikkalasi sahna eniga nisbatan)
+// Skinlar tuxum SIRTIDA: y — markazdan balandlik, r — radius (sahna eniga nisbatan), lean — sirt qiyaligi
 const EGG_RINGS = [
-  { y: -0.24, r: 0.27, n: 7, dur: 30, dir: 'normal' },
-  { y: 0.005, r: 0.37, n: 9, dur: 38, dir: 'reverse' },
-  { y: 0.25, r: 0.32, n: 8, dur: 34, dir: 'normal' },
+  { y: -0.25, r: 0.33, n: 8, lean: 24 },
+  { y: 0.01, r: 0.4, n: 10, lean: 3 },
+  { y: 0.26, r: 0.36, n: 9, lean: -20 },
 ];
 
 function Pill({ children }) {
@@ -493,7 +494,8 @@ export default function HomeLanding() {
     };
   }, []);
 
-  // Tuxum ichida 3 qator skin (rasm, nom, narx) — har qator gorizontal aylanadi
+  const eggRef = useDragSpin();
+  // Tuxum sirtida 3 qator skin (rasm, nom, narx)
   const rings = useMemo(() => {
     if (!hero.length) return [];
     let k = 0;
@@ -565,19 +567,21 @@ export default function HomeLanding() {
           style={{ '--hb': `${baseDelay}s`, '--hd': '0s' }}
         >
           <Egg color="#ffffff" />
-          <div className="globe-wrap">
+          <div className="globe-wrap" ref={eggRef}>
             <div className="egg-shell" aria-hidden />
             <div className="egg-scene">
+              <div className="egg-tilt">
               {rings.map((ring, ri) => (
-                <div key={ri} className="egg-ring" style={{ top: `${50 + ring.y * 100}%`, animationDuration: `${ring.dur}s`, animationDirection: ring.dir }}>
+                <div key={ri} className="egg-ring" style={{ top: `${50 + ring.y * 100}%` }}>
                   {ring.items.map((p, i) => (
                     <Link
                       key={`${p.id}-${i}`}
                       href={`/mahsulot/${p.id}`}
                       aria-label={`${p.name} ${formatPrice(p.price)}`}
                       tabIndex={ri === 1 ? 0 : -1}
+                      draggable={false}
                       className="egg-card"
-                      style={{ '--rc': rarityInfo(p).color, transform: `rotateY(${(360 / ring.n) * i}deg) translateZ(calc(var(--gs) * ${ring.r}))` }}
+                      style={{ '--rc': rarityInfo(p).color, transform: `rotateY(${(360 / ring.n) * i}deg) translateZ(calc(var(--gs) * ${ring.r})) rotateX(${ring.lean}deg)` }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={p.image} alt="" draggable={false} />
@@ -587,8 +591,8 @@ export default function HomeLanding() {
                   ))}
                 </div>
               ))}
+              </div>
             </div>
-            <div className="egg-glass" aria-hidden />
           </div>
         </div>
       </section>
