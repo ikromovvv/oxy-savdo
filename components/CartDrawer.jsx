@@ -1,5 +1,6 @@
 'use client';
 
+import { formatSom, isSom } from '@/lib/money';
 import { useRouter } from 'next/navigation';
 import { saveDeal } from '@/lib/deal';
 import CartDeal from './CartDeal';
@@ -19,9 +20,9 @@ import { ORDER_MIN_UZS } from '@/lib/orderLimits';
 
 // Savat qatoridagi kichik rasm (rasm bo'lmasa — bosh harfli gradient)
 const MIN_HINT = {
-  uz: (n) => `Minimal buyurtma summasi ${n} so'm. Savatga yana skin qo'shing.`,
-  ru: (n) => `Минимальная сумма заказа ${n} сум. Добавьте ещё скины в корзину.`,
-  en: (n) => `Minimum order is ${n} UZS. Add more items to your cart.`,
+  uz: (n) => `Minimal buyurtma summasi ${n}. Savatga yana skin qo'shing.`,
+  ru: (n) => `Минимальная сумма заказа ${n}. Добавьте ещё скины в корзину.`,
+  en: (n) => `Minimum order is ${n}. Add more items to your cart.`,
 };
 
 const LOGIN_HINT = {
@@ -345,7 +346,7 @@ export default function CartDrawer() {
             <div className="flex-none px-5 pb-5">
               {belowMin && (
                 <p className="mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-300">
-                  {(MIN_HINT[lang] || MIN_HINT.uz)(ORDER_MIN_UZS.toLocaleString('ru-RU'))}
+                  {(MIN_HINT[lang] || MIN_HINT.uz)(formatPrice(ORDER_MIN_UZS))}
                 </p>
               )}
               {express ? (
@@ -516,7 +517,11 @@ export default function CartDrawer() {
             <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-auto border-t border-line bg-ink px-5 pb-5 pt-4">
               <div className="mb-3 flex items-center justify-between">
                 <span className="label">{t('total')}</span>
-                <span className="text-lg font-semibold">{formatPrice(total)}</span>
+                <span className="text-right text-lg font-semibold">
+                  {formatPrice(total)}
+                  {/* to'lov so'mda: boshqa valyutada so'mdagi summa ham ko'rinadi */}
+                  {!isSom() && <span className="block text-xs font-normal text-muted">= {formatSom(total)}</span>}
+                </span>
               </div>
               <button type="submit" disabled={sending} className="btn-cta disabled:opacity-50">
                 {sending ? t('sending') : t('submit')}

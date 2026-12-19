@@ -1,5 +1,6 @@
 'use client';
 
+import { showUsd } from '@/lib/money';
 import { pick } from '@/lib/i18n';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -288,7 +289,7 @@ export default function SkinDetail({ product, related = [], variants = [], switc
   const cheapest = baseListings.length ? baseListings.reduce((m, l) => (l.price < m.price ? l : m), baseListings[0]) : null;
   const countOffers = isListingPage ? 1 : lst.items.length || product.count || 0;
   const minP = cheapest?.price ?? product.price;
-  const minUsd = cheapest?.priceUsd ?? product.priceUsd;
+  const minUsd = showUsd() ? cheapest?.priceUsd ?? product.priceUsd : null;
   const descEn = [
     `${product.fullName} — a ${rarity.label} skin for ${weapon}${typeLabel ? ` (${typeLabel})` : ''}.${wInfo ? ` Wear ${product.wear}: float ${range}.` : ''}${product.minFloat != null ? ` The skin's own float range: ${product.minFloat}–${product.maxFloat}.` : ''}`,
     `OXY SAVDO currently has ${countOffers} offers, the cheapest is ${formatPrice(minP)}${minUsd ? ` (${fmtUsd(minUsd)})` : ''}.`,
@@ -487,7 +488,7 @@ export default function SkinDetail({ product, related = [], variants = [], switc
             <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-white/10 border-l-[3px] bg-white/[0.03] p-4" style={{ borderLeftColor: rarity.color }}>
               <div className="mr-auto">
                 <div className="text-3xl font-bold leading-tight tracking-tight"><AnimatedPrice value={price} /></div>
-                {priceUsd != null && <div className="text-sm text-muted">{fmtUsd(priceUsd)}</div>}
+                {showUsd() && priceUsd != null && <div className="text-sm text-muted">{fmtUsd(priceUsd)}</div>}
               </div>
               <button onClick={() => (selected ? addSelected(false) : (add(product, 1), setJustAdded(true), setTimeout(() => setJustAdded(false), 1200)))} className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold transition hover:border-white/40">
                 <ShoppingCart className="h-4 w-4" strokeWidth={2} />
@@ -605,7 +606,7 @@ export default function SkinDetail({ product, related = [], variants = [], switc
                       </div>
                       <div className="md:text-right">
                         <div className="text-base font-bold leading-tight">{formatPrice(l.price)}</div>
-                        {l.priceUsd != null && <div className="text-[11px] text-muted">{fmtUsd(l.priceUsd)}</div>}
+                        {showUsd() && l.priceUsd != null && <div className="text-[11px] text-muted">{fmtUsd(l.priceUsd)}</div>}
                       </div>
                       <div className="flex items-center gap-2 md:justify-end" onClick={(e) => e.stopPropagation()}>
                         {l.inspectLink && (
@@ -768,7 +769,7 @@ function OfferModal({ product, offer, rarity, typeLabel, D, fav, onFav, onClose,
               <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 border-l-[3px] bg-white/[0.03] p-4" style={{ borderLeftColor: rarity.color }}>
                 <div className="mr-auto">
                   <div className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl">{formatPrice(offer.price)}</div>
-                  {offer.priceUsd != null && <div className="text-sm text-muted">{fmtUsd(offer.priceUsd)}</div>}
+                  {showUsd() && offer.priceUsd != null && <div className="text-sm text-muted">{fmtUsd(offer.priceUsd)}</div>}
                 </div>
                 <button
                   onClick={() => {

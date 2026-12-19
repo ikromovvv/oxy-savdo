@@ -1,5 +1,6 @@
 'use client';
 
+import { showUsd } from '@/lib/money';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Check, Send, ShoppingCart, X, ZoomIn } from './icons';
@@ -173,7 +174,7 @@ export default function TgSkinDetail({ item: p }) {
             <div className="text-3xl font-bold leading-none">
               {p.priceUzs != null ? formatPrice(p.priceUzs) : sold ? '—' : t('tg_price_ask')}
             </div>
-            {p.priceUsdShown != null && !sold && (
+            {showUsd() && p.priceUsdShown != null && !sold && (
               <div className="mt-1 text-sm text-muted">{p.usdApprox ? '≈ ' : ''}${p.priceUsdShown}</div>
             )}
           </div>

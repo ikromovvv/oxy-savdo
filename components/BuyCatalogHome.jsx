@@ -1,5 +1,6 @@
 'use client';
 
+import { currencySymbol, isSom, shortPrice, toDisplay, toUzs } from '@/lib/money';
 import { pick } from '@/lib/i18n';
 import { RotateCw, SlidersHorizontal, ChevronDown, SortLabel, X, Check, Search } from './icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -52,6 +53,11 @@ export default function BuyCatalogHome() {
 
   const requestId = useRef(0);
 
+  useEffect(() => {
+    setPriceFrom('');
+    setPriceTo('');
+  }, [lang]);
+
   const fetchPage = useCallback(
     async (offset, append) => {
       const id = ++requestId.current;
@@ -60,7 +66,9 @@ export default function BuyCatalogHome() {
       setError(null);
 
       const params = new URLSearchParams({
-        query, weaponType, wear, rarity, availability, priceFrom, priceTo, sort,
+        query, weaponType, wear, rarity, availability, sort,
+        // filtrga tanlangan valyutada yoziladi, API so'mda qabul qiladi
+        priceFrom: priceFrom && String(toUzs(priceFrom)), priceTo: priceTo && String(toUzs(priceTo)),
         limit: String(PAGE_SIZE), offset: String(offset),
       });
 
@@ -166,6 +174,8 @@ export default function BuyCatalogHome() {
       ? { filters: 'Фильтры', price: 'Цена, сум', wear: 'Состояние (wear)', rarity: 'Цвета скинов', float: 'Float', more: 'Дополнительно', sort: 'Сортировка', found: 'Найдено', popular: 'Популярные', all: 'Все', show: 'Показать скины' }
       : { filters: 'Filtrlar', price: "Narx, so'm", wear: 'Holati (wear)', rarity: 'Skin ranglari', float: 'Float', more: "Qo'shimcha", sort: 'Saralash', found: 'Topildi', popular: 'Ommabop', all: 'Hammasi', show: "Skinlarni ko'rsatish" };
 
+  L.price = L.price.replace(/so'm|сум|UZS/, currencySymbol());
+
   const sortOptions = [
     { value: 'price_asc', label: <SortLabel text={`${L.sort}: ${t('catalog_sort_price')}`} dir="asc" /> },
     { value: 'price_desc', label: <SortLabel text={`${L.sort}: ${t('catalog_sort_price')}`} dir="desc" /> },
@@ -180,12 +190,11 @@ export default function BuyCatalogHome() {
   const inputCls = 'w-full rounded-xl border border-line bg-ink/40 px-3 py-2 text-[13px] outline-none placeholder:text-muted/60 focus:border-white/40';
   const selectedWears = wear === 'all' ? [] : wear.split(',');
   // mobil filtr oynasi uchun tez narx oraliqlari
-  const quickRanges = [
-    { label: '< 100K', from: '', to: '100000' },
-    { label: '100K–1M', from: '100000', to: '1000000' },
-    { label: '1M–10M', from: '1000000', to: '10000000' },
-    { label: '10M+', from: '10000000', to: '' },
-  ];
+  const bound = (v) => String(Math.round(toDisplay(v)));
+  const quickRanges = (isSom()
+    ? [['< 100K', 0, 1e5], ['100K–1M', 1e5, 1e6], ['1M–10M', 1e6, 1e7], ['10M+', 1e7, 0]]
+    : [[`< ${shortPrice(1e5)}`, 0, 1e5], [`${shortPrice(1e5)}–${shortPrice(1e6)}`, 1e5, 1e6], [`${shortPrice(1e6)}–${shortPrice(1e7)}`, 1e6, 1e7], [`${shortPrice(1e7)}+`, 1e7, 0]]
+  ).map(([label, from, to]) => ({ label, from: from ? bound(from) : '', to: to ? bound(to) : '' }));
   const activeCount = (priceFrom || priceTo ? 1 : 0) + (wear !== 'all' ? 1 : 0) + (rarity !== 'all' ? 1 : 0) + (availability !== 'all' ? 1 : 0);
   const RARITY_SHORT = { 'Consumer Grade': 'Consumer', 'Industrial Grade': 'Industrial', 'Mil-Spec Grade': 'Mil-Spec', Restricted: 'Restricted', Classified: 'Classified', Covert: 'Covert', Extraordinary: 'Extraordinary', Contraband: 'Contraband' };
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { showUsd } from '@/lib/money';
 import Link from 'next/link';
 import { ShoppingCart, Check, Send, ArrowUpRight } from './icons';
 import { useStore } from './StoreProvider';
@@ -108,7 +109,7 @@ export default function TgSkinCard({ item: p, onOpen }) {
               <div className="whitespace-nowrap text-[15px] font-bold leading-tight sm:text-base">
                 {p.priceUzs != null ? formatPrice(p.priceUzs) : sold ? '—' : t('tg_price_ask')}
               </div>
-              {p.priceUsdShown != null && !sold && (
+              {showUsd() && p.priceUsdShown != null && !sold && (
                 <div className="text-[11px] text-muted">{p.usdApprox ? '≈ ' : ''}${p.priceUsdShown}</div>
               )}
             </div>

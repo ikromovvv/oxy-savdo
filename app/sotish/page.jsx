@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPrice } from '@/lib/money';
 import { saveDeal } from '@/lib/deal';
 
 import { RotateCw, SortLabel, Check } from '@/components/icons';
@@ -91,7 +92,7 @@ export default function SotishPage() {
   const pct = (payoutPct[payout] ?? 85) / 100;
   const offer = (i) => Math.round((i.price || 0) * pct * 100) / 100;
   const total = selectedItems.reduce((s, i) => s + offer(i), 0);
-  const uzs = (usd) => Math.round(usd * rate).toLocaleString('ru-RU');
+  const uzs = (usd) => formatPrice(Math.round(usd * rate));
 
   function toggle(it) {
     if (it.price == null) return;
@@ -313,7 +314,7 @@ export default function SotishPage() {
                     <div className="mt-1">
                       {sellable ? (
                         <>
-                          <div className="text-sm font-semibold">{uzs(offer(it))} so&apos;m</div>
+                          <div className="text-sm font-semibold">{uzs(offer(it))}</div>
                           <div className="text-[11px] text-muted">${offer(it).toFixed(2)}</div>
                         </>
                       ) : (
@@ -337,7 +338,7 @@ export default function SotishPage() {
           <div className="flex items-center justify-between border-y border-line py-3">
             <span className="label">{t('sell_total')}</span>
             <span className="text-right">
-              <span className="block text-xl font-semibold">{uzs(total)} so&apos;m</span>
+              <span className="block text-xl font-semibold">{uzs(total)}</span>
               <span className="block text-xs text-muted">${total.toFixed(2)}</span>
             </span>
           </div>

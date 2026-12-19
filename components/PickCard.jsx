@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPrice } from '@/lib/money';
 import { pick } from '@/lib/i18n';
 import Link from 'next/link';
 import { useStore } from './StoreProvider';
@@ -59,7 +60,7 @@ export default function PickCard({ product: p, selected, onToggle }) {
         )}
         <div className="mt-1 flex items-center justify-between gap-1">
           <span className="whitespace-nowrap text-sm font-bold">
-            {Number(p.price).toLocaleString('ru-RU')} <span className="text-[10px] font-normal text-white/50">so&apos;m</span>
+            {formatPrice(Number(p.price))}
           </span>
           <Link
             href={`/mahsulot/${p.id}`}

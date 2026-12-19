@@ -3,14 +3,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { t as translate, isLang } from '@/lib/i18n';
 import { playSfx } from '@/lib/sfx';
-import { setPriceLang } from '@/lib/products';
+import { setPriceLang, setRates } from '@/lib/money';
 import { trackClicks, flyToCart } from '@/lib/fx';
 
 const StoreCtx = createContext(null);
 
 export function StoreProvider({ children }) {
   const [lang, setLang] = useState('uz');
-  if (typeof window !== 'undefined') setPriceLang(lang);
+  // admin panel doim so'mda
+  if (typeof window !== 'undefined') setPriceLang(window.location.pathname.startsWith('/admin') ? 'uz' : lang);
+  const [rates, setRatesState] = useState(null);
   const [items, setItems] = useState([]);
   const [favorites, setFavorites] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -21,6 +23,16 @@ export function StoreProvider({ children }) {
   const [wallet, setWallet] = useState({ real: 0, demo: 0, frozen: 0, payable: 0 });
 
   useEffect(() => trackClicks(), []);
+
+  useEffect(() => {
+    fetch('/api/rates')
+      .then((r) => r.json())
+      .then((d) => {
+        setRates(d.rates);
+        setRatesState(d.rates);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     try {
@@ -161,7 +173,7 @@ export function StoreProvider({ children }) {
         ),
       favoritesCount: favorites.length,
     };
-  }, [lang, items, cartOpen, user, userLoading, favorites, balance, wallet, refreshBalance]);
+  }, [rates, lang, items, cartOpen, user, userLoading, favorites, balance, wallet, refreshBalance]);
 
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

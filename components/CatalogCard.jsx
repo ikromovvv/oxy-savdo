@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPrice, showUsd } from '@/lib/money';
 import { pick } from '@/lib/i18n';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -90,9 +91,9 @@ export default function CatalogCard({ product: p }) {
         <div className="mt-auto flex items-end justify-between gap-1.5 pt-2 sm:gap-2 sm:pt-3">
           <div className="min-w-0">
             <div className="whitespace-nowrap text-sm font-bold leading-tight tracking-tight sm:text-[17px]">
-              {Number(p.price).toLocaleString('ru-RU')} <span className="text-[10px] font-normal text-white/55 sm:text-xs">so&apos;m</span>
+              {formatPrice(Number(p.price))}
             </div>
-            {p.priceUsd != null && <div className="mt-0.5 text-[11px] text-white/45 sm:text-[11px]">≈ {usd(p.priceUsd)}</div>}
+            {showUsd() && p.priceUsd != null && <div className="mt-0.5 text-[11px] text-white/45 sm:text-[11px]">≈ {usd(p.priceUsd)}</div>}
             {locked && <div className="mt-1 text-[11px] text-amber-300">{t('btn_locked')} · {lockText}</div>}
           </div>
           <button

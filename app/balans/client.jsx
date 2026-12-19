@@ -1,5 +1,6 @@
 'use client';
 
+import { currencySymbol, formatPrice, toDisplay, toUzs } from '@/lib/money';
 import { pick } from '@/lib/i18n';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -8,7 +9,7 @@ import CatalogCard from '@/components/CatalogCard';
 import { ProductMedia } from '@/components/ProductCard';
 import { ShoppingCart, Check } from '@/components/icons';
 import { buildSets, popularWithin } from '@/lib/balanceSets';
-import { TXT, fmt, useBalancePool } from './shared';
+import { TXT, useBalancePool } from './shared';
 import { SHOW_BALANCE } from '@/lib/features';
 
 const QUICK = [200000, 500000, 1000000, 3000000];
@@ -27,7 +28,7 @@ export default function BalansClient() {
   useEffect(() => {
     if (SHOW_BALANCE && balance > 0) {
       setBudget(Math.round(balance));
-      setInput(String(Math.round(balance)));
+      setInput(String(Math.round(toDisplay(balance))));
     }
   }, [balance]);
 
@@ -35,7 +36,7 @@ export default function BalansClient() {
   useEffect(() => {
     const n = Number(input);
     if (!input || !Number.isFinite(n) || n <= 0) return;
-    const id = setTimeout(() => setBudget(Math.round(n)), 500);
+    const id = setTimeout(() => setBudget(toUzs(n)), 500);
     return () => clearTimeout(id);
   }, [input]);
 
@@ -58,14 +59,14 @@ export default function BalansClient() {
 
       <div className="card mt-6 flex flex-wrap items-end gap-4 p-5">
         <label className="block w-full sm:w-64">
-          <span className="label mb-2 block">{L.budget}</span>
+          <span className="label mb-2 block">{L.budget.replace(/so'm|сум|UZS/, currencySymbol())}</span>
           <input
             type="number"
             inputMode="numeric"
             min="0"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={fmt(budget)}
+            placeholder={String(Math.round(toDisplay(budget)))}
             className="w-full rounded-xl border border-line bg-ink/40 px-3 py-2.5 text-sm outline-none placeholder:text-muted/60 focus:border-white/40"
           />
         </label>
@@ -74,23 +75,23 @@ export default function BalansClient() {
             <button
               key={q}
               onClick={() => {
-                setInput(String(q));
+                setInput(String(Math.round(toDisplay(q))));
                 setBudget(q);
               }}
               className={`${chip} ${budget === q ? 'border-white/40 bg-white/10 text-white' : 'border-line text-white/70 hover:border-white/30'}`}
             >
-              {fmt(q)}
+              {formatPrice(q)}
             </button>
           ))}
           {SHOW_BALANCE && balance > 0 && (
             <button
               onClick={() => {
-                setInput(String(Math.round(balance)));
+                setInput(String(Math.round(toDisplay(balance))));
                 setBudget(Math.round(balance));
               }}
               className={`${chip} border-accent/50 text-accent hover:bg-accent/10`}
             >
-              {L.mine}: {fmt(balance)}
+              {L.mine}: {formatPrice(balance)}
             </button>
           )}
         </div>
@@ -131,7 +132,7 @@ export default function BalansClient() {
                       <div key={p.id} className="relative overflow-hidden rounded-lg border border-line bg-ink/40 px-1.5 pb-1.5 pt-0.5">
                         <ProductMedia product={{ ...p, tone: 'from-transparent to-transparent' }} className="relative aspect-[3/2]" />
                         <div className="truncate text-[10px] text-white/80">{p.name}</div>
-                        <div className="text-[10px] text-white/45">{fmt(p.price)}</div>
+                        <div className="text-[10px] text-white/45">{formatPrice(p.price)}</div>
                       </div>
                     ))}
                   </div>
@@ -139,11 +140,11 @@ export default function BalansClient() {
                   <div className="flex-none pt-3">
                     <div className="flex items-baseline justify-between text-sm">
                       <span className="text-muted">{L.total}</span>
-                      <span className="text-base font-bold">{fmt(s.total)} so&apos;m</span>
+                      <span className="text-base font-bold">{formatPrice(s.total)}</span>
                     </div>
                     <div className="flex items-baseline justify-between text-xs text-white/45">
                       <span>{L.left}</span>
-                      <span>{fmt(Math.max(0, budget - s.total))} so&apos;m</span>
+                      <span>{formatPrice(Math.max(0, budget - s.total))}</span>
                     </div>
                     <button
                       onClick={(e) => {

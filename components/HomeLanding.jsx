@@ -3,6 +3,7 @@
 // Bosh sahifa (landing): hero + qalqib turuvchi skinlar, statistika, mashhur skinlar (tablar), kategoriyalar.
 // Barcha ma'lumot /api/skins dan (CDN keshlangan) olinadi.
 
+import { isSom, shortPrice } from '@/lib/money';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Reviews from './Reviews';
@@ -45,7 +46,7 @@ const TXT = {
     pill: 'Магазин скинов для игроков Узбекистана',
     h1a: 'CS2 скины',
     h1b: 'в Узбекистане',
-    sub: 'Цены в сумах. Скин приходит в Steam.',
+    sub: 'Цены в рублях, оплата в сумах. Скин приходит в Steam.',
     // desc: 'Ножи, перчатки, винтовки и многое другое. Оплата через Click или Payme, зарубежная карта не нужна.',
     desc: 'Ножи, перчатки, винтовки и многое другое. Зарубежная карта не нужна.',
     open: 'Открыть магазин',
@@ -69,7 +70,7 @@ const TXT = {
     pill: 'A skin shop for players in Uzbekistan',
     h1a: 'CS2 skins',
     h1b: 'in Uzbekistan',
-    sub: 'Prices in UZS. The skin arrives in Steam.',
+    sub: 'Prices in USD, payment in UZS. The skin arrives in Steam.',
     // desc: 'Knives, gloves, rifles and more. Pay with Click or Payme, no foreign card needed.',
     desc: 'Knives, gloves, rifles and more. No foreign card needed.',
     open: 'Open the market',
@@ -93,7 +94,7 @@ const TXT = {
     pill: "Tienda de skins para jugadores de Uzbekistán",
     h1a: "Skins de CS2",
     h1b: "en Uzbekistán",
-    sub: "Precios en UZS. La skin llega a Steam.",
+    sub: "Precios en euros, pago en UZS. La skin llega a Steam.",
     desc: "Cuchillos, guantes, rifles y más. No necesitas tarjeta extranjera.",
     open: "Abrir la tienda",
     sell: "Vender skins",
@@ -116,7 +117,7 @@ const TXT = {
     pill: "Өзбекстан ойыншыларына арналған скин дүкені",
     h1a: "CS2 скиндері",
     h1b: "Өзбекстанда",
-    sub: "Бағалар сумда. Скин Steam-ге келеді.",
+    sub: "Бағалар теңгемен, төлем сумда. Скин Steam-ге келеді.",
     desc: "Пышақтар, қолғаптар, винтовкалар және басқалары. Шетелдік карта қажет емес.",
     open: "Дүкенді ашу",
     sell: "Скин сату",
@@ -139,7 +140,7 @@ const TXT = {
     pill: "Özbekistanlı oyuncular için skin mağazası",
     h1a: "CS2 skinleri",
     h1b: "Özbekistan'da",
-    sub: "Fiyatlar UZS. Skin Steam'e gelir.",
+    sub: "Fiyatlar TL, ödeme UZS. Skin Steam'e gelir.",
     desc: "Bıçaklar, eldivenler, tüfekler ve daha fazlası. Yabancı kart gerekmez.",
     open: "Mağazayı aç",
     sell: "Skin sat",
@@ -162,7 +163,7 @@ const TXT = {
     pill: "面向乌兹别克斯坦玩家的饰品商店",
     h1a: "CS2 饰品",
     h1b: "在乌兹别克斯坦",
-    sub: "价格以 UZS 计。饰品发送到 Steam。",
+    sub: "价格以人民币显示，以 UZS 支付。饰品发送到 Steam。",
     desc: "匕首、手套、步枪等。无需外国银行卡。",
     open: "进入市场",
     sell: "出售饰品",
@@ -333,12 +334,13 @@ function Egg({ color }) {
 
 const GLOBE_FACES = globeFaces();
 
-// kartaga sig'adigan qisqa narx: 152 998 678 -> "153 mln so'm"
-const shortPrice = (v) => (v < 1e6 ? formatPrice(v) : `${(v / 1e6).toFixed(v < 1e7 ? 1 : 0)} mln ${formatPrice(0).replace(/^0\s*/, '')}`);
 
 function Pill({ children }) {
   return <span className="inline-flex items-center rounded-xl border border-line bg-panel/70 px-3 py-1.5 text-xs font-semibold text-white/90">{children}</span>;
 }
+
+// so'mdan boshqa valyutada statistika yozuvi (valyuta belgisi raqamda turadi)
+const FROM_SKIN = { ru: 'за скин, от', en: 'per skin, from', es: 'por skin, desde', zh: '起一件饰品', tr: 'başlangıç skin fiyatı', kk: 'бастап, бір скин' };
 
 export default function HomeLanding() {
   const { lang } = useStore();
@@ -608,7 +610,7 @@ export default function HomeLanding() {
             {[
               [<CountUp key="a" value={Math.floor(total / 1000) * 1000} suffix="+" />, L.s1],
               // [<CountUp key="b" value={2} />, L.s2],
-              [<CountUp key="c" value={minPrice} />, L.s3],
+              isSom() ? [<CountUp key="c" value={minPrice} />, L.s3] : [minPrice > 0 ? formatPrice(minPrice) : '—', FROM_SKIN[lang] || FROM_SKIN.en],
               [<CountUp key="d" value={7} />, L.s4],
             ].map(([big, small], i) => (
               <div key={i}>
@@ -628,7 +630,7 @@ export default function HomeLanding() {
             <h2 className="mt-2 text-3xl font-bold tracking-tight">{L.popTitle}</h2>
           </div>
           <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-line bg-panel/70 p-1.5">
-            {L.tabs.map((name, i) => (
+            {L.tabs.map((tab) => tab.replace(/100[\s,]?000\s*(UZS|сум)/, () => formatPrice(100000))).map((name, i) => (
               <button
                 key={name}
                 onClick={() => setTab(i)}

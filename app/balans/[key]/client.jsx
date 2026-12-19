@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPrice } from '@/lib/money';
 import { pick } from '@/lib/i18n';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -197,7 +198,7 @@ export default function SetClient({ setKey }) {
       </Link>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{name}</h1>
       <p className="mt-1 text-sm text-muted">
-        {desc} · {L.budgetLabel}: {fmt(budget)} so&apos;m
+        {desc} · {L.budgetLabel}: {formatPrice(budget)}
       </p>
 
       {status === 'error' && <div className="mt-4 text-sm text-red-300">{L.error}</div>}
@@ -210,7 +211,7 @@ export default function SetClient({ setKey }) {
             <h2 className="text-lg font-semibold">{S.selected}</h2>
             <div className="text-right">
               <div className="text-xs text-muted">{S.sum}</div>
-              <div className="text-xl font-bold leading-tight">{fmt(total)} so&apos;m</div>
+              <div className="text-xl font-bold leading-tight">{formatPrice(total)}</div>
             </div>
           </div>
 
@@ -229,7 +230,7 @@ export default function SetClient({ setKey }) {
                   >
                     <ProductMedia product={{ ...p, tone: 'from-transparent to-transparent' }} className="relative aspect-[4/3]" />
                     <div className="truncate text-[10px] text-white/80">{p.name}</div>
-                    <div className="text-[10px] text-white/45">{fmt(p.price)}</div>
+                    <div className="text-[10px] text-white/45">{formatPrice(p.price)}</div>
                     <span className="absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full bg-black/70 text-white/70 opacity-0 transition group-hover:opacity-100">
                       <X className="h-2.5 w-2.5" />
                     </span>
@@ -244,7 +245,7 @@ export default function SetClient({ setKey }) {
               {selected.length} {L.items}
             </span>
             <span className={left < 0 ? 'font-semibold text-red-300' : 'text-white/50'}>
-              {left < 0 ? `${S.over}: ${fmt(-left)}` : `${L.left}: ${fmt(left)}`} so&apos;m
+              {left < 0 ? `${S.over}: ${formatPrice(-left)}` : `${L.left}: ${formatPrice(left)}`}
             </span>
           </div>
 
@@ -340,7 +341,7 @@ export default function SetClient({ setKey }) {
                 href={`/balans/${s.key}?budget=${budget}`}
                 className="rounded-lg border border-line px-3 py-2 text-sm text-white/75 transition hover:border-white/30 hover:text-white"
               >
-                {(L.names[s.key] || [s.key])[0]} · {fmt(s.total)}
+                {(L.names[s.key] || [s.key])[0]} · {formatPrice(s.total)}
               </Link>
             ))}
           </div>
