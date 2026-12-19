@@ -257,6 +257,11 @@ export default function ChatWidget({ embedded = false }) {
                   {m.from === 'system' ? (
                     <div className="chat-msg-in rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100">
                       {m.kind === 'order' ? <OrderText m={m} onGo={() => setOpen(false)} /> : <div className="whitespace-pre-line">{m.text}</div>}
+                      {m.kind === 'sell' && m.items?.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {m.items.slice(0, 12).map((it, j) => <DealThumb key={j} src={it.image} className="h-12 w-16" />)}
+                        </div>
+                      )}
                       {m.kind === 'order' && (
                         <Link href="/buyurtmalarim" onClick={() => setOpen(false)} className="mt-2 inline-block rounded-lg border border-emerald-300/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-300/10">
                           Buyurtmalarimni ochish

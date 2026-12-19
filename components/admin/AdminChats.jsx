@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, Svg } from './ui';
 import OrderSkins from './OrderSkins';
+import SellThumbs from './SellThumbs';
 import OrderActions from './OrderActions';
 import { dayLabel, newDay } from '@/lib/chatDays';
 
@@ -207,7 +208,10 @@ export default function AdminChats({ onGo }) {
                         <OrderActions orderRef={m.ref} />
                       </>
                     ) : (
-                      <div className="whitespace-pre-line">{m.text}</div>
+                      <>
+                        <div className="whitespace-pre-line">{m.text}</div>
+                        {m.kind === 'sell' && m.ref && <SellThumbs sellId={m.ref} />}
+                      </>
                     )}
                     <div className="mt-1 flex items-center gap-3 text-[10px] opacity-70">
                       <span>{timeOf(m.at)}</span>

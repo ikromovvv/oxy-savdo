@@ -1,0 +1,47 @@
+import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
+import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
+import { listOrders } from '@/lib/orderStore';
+import { listSells } from '@/lib/sellStore';
+import { withImages } from '@/lib/orderImages';
+
+export const dynamic = 'force-dynamic';
+
+// GET /api/my/deals — foydalanuvchining tugallanmagan savdolari (sotib olish va sotish), skin rasmlari bilan
+export async function GET() {
+  const steamid = verifySessionToken(cookies().get(SESSION_COOKIE)?.value)?.steamid;
+  if (!steamid) return NextResponse.json({ deals: [] }, { status: 401 });
+  try {
+    const [orders, sells] = await Promise.all([listOrders({ steamid: String(steamid) }), listSells()]);
+    const buys = await Promise.all(
+      orders
+        .filter((o) => !['done', 'cancelled', 'refunded'].includes(o.status) && !(o.items || []).some((i) => i.kind === 'deposit'))
+        .slice(0, 5)
+        .map(async (o) => ({
+          type: 'buy',
+          id: o.id,
+          ref: o.ref,
+          status: o.status,
+          total: o.total,
+          at: o.createdAt,
+          items: (await withImages(o.items)).map((i) => ({ name: i.name, price: i.price * (i.qty || 1), image: i.image })),
+        }))
+    );
+    const mine = sells
+      .filter((s) => s.steamid === String(steamid) && (['new', 'accepted'].includes(s.status) || (s.credited?.frozen && !s.released && s.status !== 'rejected')))
+      .slice(0, 5)
+      .map((s) => ({
+        type: 'sell',
+        id: s.id,
+        ref: s.id,
+        status: s.status,
+        total: s.sumUzs,
+        at: s.createdAt,
+        items: (s.items || []).map((i) => ({ name: i.name, price: Math.round(i.offer * (s.usdUzs || 12700)), image: i.icon })),
+      }));
+    return NextResponse.json({ deals: [...buys, ...mine].sort((a, b) => b.at - a.at) });
+  } catch (e) {
+    console.error('[api/my/deals]', e.message);
+    return NextResponse.json({ deals: [] }, { status: 500 });
+  }
+}

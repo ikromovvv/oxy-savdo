@@ -101,6 +101,7 @@ export async function POST(req) {
           from: 'system',
           kind: 'sell',
           ref: sell.id,
+          items: priced.map((i) => ({ id: i.assetid, name: i.name, image: i.icon })),
           text:
             `📦 Skin sotish arizasi #${sell.id}\n` +
             priced.map((i) => `• ${i.name} — $${i.offer.toFixed(2)}`).join('\n') +
