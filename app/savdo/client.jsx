@@ -20,7 +20,13 @@ export default function DealClient() {
     const saved = readDeal();
     const q = new URLSearchParams(window.location.search);
     const id = q.get('id');
-    setTarget(id && saved?.id !== id ? { type: q.get('type') === 'sell' ? 'sell' : 'buy', id } : saved);
+    if (id && saved?.id !== id) return setTarget({ type: q.get('type') === 'sell' ? 'sell' : 'buy', id });
+    if (saved) return setTarget(saved);
+    // brauzerda yozuv yo'q — serverdagi eng oxirgi tugallanmagan savdo
+    fetch('/api/my/deals', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => setTarget(d.deals?.[0] ? { type: d.deals[0].type, id: d.deals[0].id } : null))
+      .catch(() => setTarget(null));
   }, []);
 
   const { deal, status, stage, cancelled, seconds, items, total, ref } = useDeal(target === undefined ? null : target);
