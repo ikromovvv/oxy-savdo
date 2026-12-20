@@ -224,7 +224,9 @@ export default function BuyCatalogHome() {
 
   return (
     <section className="container-wide pb-8 pt-4">
-      {/* kategoriyalar */}
+      {/* kategoriyalar, ustida qor */}
+      <div className="relative">
+      <span aria-hidden="true" className="snow-cap" />
       <div className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto border-y border-line px-5 py-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:border-x-0 sm:px-0">
         {[{ slug: 'all', label: L.all }, ...tabs.map((w) => ({ slug: w.slug, label: pick(w, lang) }))].map((c) => {
           const active = weaponType === c.slug;
@@ -241,6 +243,7 @@ export default function BuyCatalogHome() {
             </button>
           );
         })}
+      </div>
       </div>
 
       <div className="mt-5 flex flex-col gap-6 lg:flex-row lg:items-start">

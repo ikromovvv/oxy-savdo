@@ -558,3 +558,9 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .promo-in { animation: promoIn .5s cubic-bezier(.2,1.2,.35,1) both; }
 @keyframes promoIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .promo-in { animation: none; } }
+
+/* Kategoriya paneli ustidagi qor: sekin yig'iladi */
+.snow-cap { position: absolute; left: -2px; right: -2px; top: -6px; height: 22px; z-index: 5; pointer-events: none; transform-origin: 50% 40%;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27220%27%20height%3D%2722%27%20viewBox%3D%270%200%20220%2022%27%3E%3Cpath%20d%3D%27M0%207C10%204%2022%203%2034%205S58%202%2072%204s24%204%2036%202%2024-4%2036-2%2024%203%2036%201%2030-2%2040%202v4c-8%203-16%201-24%201-4%200-4%207-8%207s-3-7-8-7c-14%200-24%202-38%200-5%200-4%205-7%205s-2-5-7-5c-16-1-30%202-46%200-4%200-3%209-7%209s-3-9-8-9C74%2011%2060%2013%2046%2012c-5%200-4%204-7%204s-2-4-6-4C22%2012%2010%2014%200%2011Z%27%20fill%3D%27%23eef4ff%27/%3E%3C/svg%3E") repeat-x; filter: drop-shadow(0 2px 3px rgba(150,180,255,.35)); animation: snowPile 3.5s ease-out both; }
+@keyframes snowPile { from { opacity: 0; transform: scaleY(.1); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .snow-cap { animation: none; } }
