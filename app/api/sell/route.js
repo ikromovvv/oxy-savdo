@@ -30,7 +30,7 @@ export async function POST(req) {
     const { items = [], payout, contact = {} } = data;
     const { phone = '', tg = '' } = contact;
 
-    if (!Array.isArray(items) || items.length === 0 || items.length > 200 || (!phone && !tg)) {
+    if (!Array.isArray(items) || items.length === 0 || items.length > 200) {
       return NextResponse.json({ ok: false, error: 'invalid' }, { status: 400 });
     }
 

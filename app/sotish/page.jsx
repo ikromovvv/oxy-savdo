@@ -38,7 +38,6 @@ export default function SotishPage() {
   const [selected, setSelected] = useState(() => new Set());
   const [payout, setPayout] = useState('balance');
   const [payoutPct, setPayoutPct] = useState({ balance: 85, crypto: 83, cards: 82 });
-  const [contact, setContact] = useState({ phone: '', tg: '' });
   const [step, setStep] = useState('list'); // list | sending | ok | err
 
   useEffect(() => {
@@ -121,7 +120,6 @@ export default function SotishPage() {
           items: selectedItems.map((i) => ({ name: i.name, exterior: i.exterior, price: offer(i), marketPrice: i.price, assetid: i.assetid, icon: i.icon })),
           total,
           payout,
-          contact,
         }),
       });
       if (!res.ok) throw new Error('failed');
@@ -364,28 +362,11 @@ export default function SotishPage() {
           </div>
 
           <form onSubmit={submit} className="flex flex-col gap-3">
-            <div className="label">{t('sell_contact_title')}</div>
-            <input
-              type="tel"
-              placeholder="+998 90 123 45 67"
-              value={contact.phone}
-              onChange={(e) => setContact({ ...contact, phone: e.target.value })}
-              className="w-full rounded-xl border border-line bg-panel px-4 py-3 text-sm outline-none placeholder:text-muted/60 focus:border-white/40"
-            />
-            <input
-              type="text"
-              placeholder="@username"
-              value={contact.tg}
-              onChange={(e) => setContact({ ...contact, tg: e.target.value })}
-              className="w-full rounded-xl border border-line bg-panel px-4 py-3 text-sm outline-none placeholder:text-muted/60 focus:border-white/40"
-            />
-            <p className="text-[11px] text-muted">{t('sell_min_hint')}</p>
-
             {step === 'err' && <p className="text-[11px] text-red-400">{t('sell_error')}</p>}
 
             <button
               type="submit"
-              disabled={!selectedItems.length || (!contact.phone && !contact.tg) || step === 'sending'}
+              disabled={!selectedItems.length || step === 'sending'}
               className="btn-primary w-full disabled:opacity-40"
             >
               {step === 'sending' ? t('sell_sending') : t('sell_submit')}
