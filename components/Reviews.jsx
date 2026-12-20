@@ -3,7 +3,7 @@
 // Bosh sahifadagi mijoz sharhlari + yozish joyi (Steam bilan kirganlar; admin tasdiqlagach ko'rinadi)
 import { useEffect, useState } from 'react';
 import { useStore } from './StoreProvider';
-import ReviewForm, { REVIEW_TXT } from './ReviewForm';
+import ReviewForm, { REVIEW_TXT, useReviewed } from './ReviewForm';
 
 const Stars = ({ n }) => <span aria-label={`${n}/5`} className="tracking-widest text-amber-400">{'★'.repeat(n)}<span className="text-white/20">{'★'.repeat(5 - n)}</span></span>;
 
@@ -12,11 +12,17 @@ export default function Reviews() {
   const L = REVIEW_TXT[lang] || REVIEW_TXT.en;
   const [list, setList] = useState([]);
 
+  const reviewed = useReviewed();
+
   useEffect(() => {
-    fetch('/api/reviews')
-      .then((r) => r.json())
-      .then((d) => setList(d.reviews || []))
-      .catch(() => {});
+    const load = () =>
+      fetch('/api/reviews', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => setList(d.reviews || []))
+        .catch(() => {});
+    load();
+    window.addEventListener('oxy:review', load);
+    return () => window.removeEventListener('oxy:review', load);
   }, []);
 
   return (
@@ -44,9 +50,11 @@ export default function Reviews() {
         </div>
       )}
 
-      <div className="card mt-6 max-w-xl p-5">
-        <ReviewForm />
-      </div>
+      {!reviewed && (
+        <div className="card mt-6 max-w-xl p-5">
+          <ReviewForm />
+        </div>
+      )}
     </section>
   );
 }

@@ -1,14 +1,35 @@
 'use client';
 
 // Sharh yozish formasi (bosh sahifa va yakunlangan savdo sahifasida)
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from './StoreProvider';
 
 export const REVIEW_TXT = {
-  uz: ['SHARHLAR', 'Mijozlar fikri', "Hali sharh yo'q — birinchi bo'lib yozing.", 'Fikringizni yozing…', 'Yuborish', 'Rahmat! Sharh tekshirilgach saytda chiqadi.', 'Sharh yozish uchun Steam orqali kiring', "Yuborib bo'lmadi, keyinroq urinib ko'ring"],
-  ru: ['ОТЗЫВЫ', 'Отзывы клиентов', 'Пока нет отзывов — будьте первым.', 'Напишите отзыв…', 'Отправить', 'Спасибо! Отзыв появится после проверки.', 'Войдите через Steam, чтобы оставить отзыв', 'Не удалось отправить, попробуйте позже'],
-  en: ['REVIEWS', 'What buyers say', 'No reviews yet — be the first.', 'Write your review…', 'Send', 'Thanks! Your review appears after moderation.', 'Sign in with Steam to leave a review', 'Could not send, try again later'],
+  uz: ['SHARHLAR', 'Mijozlar fikri', "Hali sharh yo'q — birinchi bo'lib yozing.", 'Fikringizni yozing…', 'Yuborish', 'Rahmat! Sharhingiz saytda chiqdi.', 'Sharh yozish uchun Steam orqali kiring', "Yuborib bo'lmadi, keyinroq urinib ko'ring"],
+  ru: ['ОТЗЫВЫ', 'Отзывы клиентов', 'Пока нет отзывов — будьте первым.', 'Напишите отзыв…', 'Отправить', 'Спасибо! Ваш отзыв опубликован.', 'Войдите через Steam, чтобы оставить отзыв', 'Не удалось отправить, попробуйте позже'],
+  en: ['REVIEWS', 'What buyers say', 'No reviews yet — be the first.', 'Write your review…', 'Send', 'Thanks! Your review is published.', 'Sign in with Steam to leave a review', 'Could not send, try again later'],
 };
+const SENT = 'oxy:review';
+
+// null — hali noma'lum. live — shu sahifada yozilgan zahoti yangilanadi
+export function useReviewed(live = false) {
+  const { user } = useStore();
+  const [mine, setMine] = useState(null);
+  useEffect(() => {
+    if (!user) return undefined;
+    const load = () =>
+      fetch('/api/reviews', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => setMine(Boolean(d.mine)))
+        .catch(() => {});
+    load();
+    if (!live) return undefined;
+    window.addEventListener(SENT, load);
+    return () => window.removeEventListener(SENT, load);
+  }, [user, live]);
+  return mine;
+}
+
 export default function ReviewForm({ next = '/' }) {
   const { user, lang } = useStore();
   const L = REVIEW_TXT[lang] || REVIEW_TXT.en;
@@ -21,6 +42,7 @@ export default function ReviewForm({ next = '/' }) {
     setState('sending');
     const r = await fetch('/api/reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stars, text }) }).catch(() => null);
     setState(r?.ok ? 'ok' : 'err');
+    if (r?.ok) window.dispatchEvent(new Event(SENT));
   }
 
   return (

@@ -1,7 +1,7 @@
 'use client';
 
 // Savdo oynasi: bosqichlar, holat, o'tgan vaqt, tafsilotlar va yonida admin bilan chat.
-import ReviewForm from '@/components/ReviewForm';
+import ReviewForm, { useReviewed } from '@/components/ReviewForm';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import ChatWidget from '@/components/ChatWidget';
@@ -23,6 +23,7 @@ export default function DealClient() {
   }, []);
 
   const { deal, status, stage, cancelled, seconds, items, total, ref } = useDeal(target === undefined ? null : target);
+  const reviewed = useReviewed();
 
   if (target === undefined) return <div className="container-site py-24" />;
   if (!deal) {
@@ -74,7 +75,7 @@ export default function DealClient() {
             {total > 0 && <div className="flex justify-between gap-4"><dt className="text-muted">Savdo summasi</dt><dd className="font-semibold">{formatPrice(total)}</dd></div>}
           </dl>
 
-          {stage === 3 && !cancelled && (
+          {stage === 3 && !cancelled && reviewed === false && (
             <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-400/[0.07] p-4">
               <h3 className="mb-2 text-sm font-semibold">Savdo qanday o'tdi? Sharh qoldiring</h3>
               <ReviewForm next="/savdo" />

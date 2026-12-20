@@ -1,14 +1,16 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
-import { addReview, publicReviews } from '@/lib/reviewStore';
+import { addReview, hasReview, publicReviews } from '@/lib/reviewStore';
 import { rateLimit } from '@/lib/rateLimit';
 import { notifyAdmin } from '@/lib/chatStore';
 
 export const dynamic = 'force-dynamic';
 
+// mine — shu foydalanuvchi allaqachon sharh yozganmi (qayta so'ralmaydi)
 export async function GET() {
-  return NextResponse.json({ reviews: await publicReviews() });
+  const steamid = verifySessionToken(cookies().get(SESSION_COOKIE)?.value)?.steamid;
+  return NextResponse.json({ reviews: await publicReviews(), mine: steamid ? await hasReview(steamid) : false });
 }
 
 export async function POST(req) {

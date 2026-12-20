@@ -29,9 +29,10 @@ test('sharh: tasdiqlanmaguncha saytda ko\'rinmaydi, har kimdan bitta', async () 
   await reviews.addReview(user, { stars: 4, text: 'yaxshi' });
   await reviews.addReview(user, { stars: 5, text: 'juda yaxshi' });
   assert.equal((await reviews.listReviews()).length, 1);
+  assert.equal((await reviews.publicReviews())[0].text, 'juda yaxshi'); // tasdiqsiz darhol chiqadi
+  assert.equal(await reviews.hasReview(user.steamid), true);
+  await reviews.moderateReview(user.steamid, 'hide');
   assert.equal((await reviews.publicReviews()).length, 0);
-  await reviews.moderateReview(user.steamid, 'approve');
-  assert.equal((await reviews.publicReviews())[0].text, 'juda yaxshi');
 });
 
 test('chat: foydalanuvchi faqat o\'z xabarini o\'chiradi, admin — istalganini', async () => {

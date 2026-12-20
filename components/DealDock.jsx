@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useStore } from './StoreProvider';
 import DealThumb from './DealThumb';
 import { formatPrice } from '@/lib/products';
+import { useReviewed } from './ReviewForm';
 import { clock, dealTitle, saveDeal, useDeal } from '@/lib/deal';
 import { ChevronDown, ChevronUp, X } from './icons';
 
@@ -14,6 +15,7 @@ export default function DealDock() {
   const pathname = usePathname();
   const { user } = useStore();
   const { deal, status, stage, cancelled, seconds, items, total, ref } = useDeal();
+  const reviewed = useReviewed(true);
   const [open, setOpen] = useState(true);
   const [copied, setCopied] = useState(false);
 
@@ -58,7 +60,7 @@ export default function DealDock() {
             )}
           {total > 0 && row('Savdo summasi', formatPrice(total))}
           <div className="flex items-center gap-3 pt-1">
-            <Link href={href} className="flex-1 rounded-xl bg-gradient-to-b from-orange-400 to-orange-600 px-3 py-2.5 text-center text-xs font-bold uppercase text-white hover:brightness-110">{stage === 3 && !cancelled ? 'Sharh qoldirish' : "Savdoni ko'rish"}</Link>
+            <Link href={href} className="flex-1 rounded-xl bg-gradient-to-b from-orange-400 to-orange-600 px-3 py-2.5 text-center text-xs font-bold uppercase text-white hover:brightness-110">{stage === 3 && !cancelled && reviewed === false ? 'Sharh qoldirish' : "Savdoni ko'rish"}</Link>
             {!over && <span className="font-mono text-lg font-bold tabular-nums text-orange-400">{clock(seconds)}</span>}
           </div>
         </div>
