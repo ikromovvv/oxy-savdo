@@ -32,9 +32,9 @@ for (const code of ['ru', 'en', 'es', 'zh', 'tr', 'kk']) {
 }
 
 test('t(): zaxira zanjiri (yangi til -> ingliz -> o\'zbek -> kalit)', () => {
-  assert.equal(t('en', 'nav_skins'), 'Skins');
-  assert.equal(t('zh', 'nav_skins'), '饰品');
-  assert.equal(t('xx', 'nav_skins'), 'Skins'); // noma'lum til -> ingliz
+  assert.equal(t('en', 'nav_skins'), 'Buy skins');
+  assert.equal(t('zh', 'nav_skins'), '购买饰品');
+  assert.equal(t('xx', 'nav_skins'), 'Buy skins'); // noma'lum til -> ingliz
   assert.equal(t('uz', 'yoq_kalit'), 'yoq_kalit');
 });
 
