@@ -5,14 +5,17 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useStore } from './StoreProvider';
 import DealThumb from './DealThumb';
+import { ChevronDown } from './icons';
 import { dealTitle } from '@/lib/deal';
 import { formatPrice } from '@/lib/products';
 
 const sellTitle = (status) => (status === 'paid' ? "Pul muzlatilgan balansda" : status === 'accepted' ? 'Skin qabul qilindi' : "Admin ko'rib chiqmoqda");
 
-export default function CartDeal({ onGo }) {
+// empty — savat bo'sh bo'lsa ro'yxat ochiq turadi, skin bor bo'lsa bitta qatorga yig'iladi
+export default function CartDeal({ onGo, empty }) {
   const { user } = useStore();
   const [deals, setDeals] = useState([]);
+  const [toggled, setToggled] = useState(null);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -31,29 +34,36 @@ export default function CartDeal({ onGo }) {
   }, [user]);
 
   if (!user || !deals.length) return null;
+  const open = toggled ?? empty;
   return (
-    <div className="mx-5 mb-3 max-h-[45vh] flex-none space-y-2 overflow-y-auto">
-      {deals.map((d) => (
-        <Link key={d.id} href={d.type === 'buy' ? `/savdo?id=${encodeURIComponent(d.id)}` : '/sotish'} onClick={onGo} className="block rounded-2xl border border-orange-500/40 bg-orange-500/10 p-3">
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <span className="h-4 w-4 flex-none animate-spin rounded-full border-2 border-white/20 border-t-orange-400" />
-            <span className="flex-1">{d.type === 'buy' ? dealTitle(d.status) : sellTitle(d.status)}</span>
-            <span className="text-xs text-muted">{d.type === 'buy' ? 'Xarid' : 'Sotuv'}</span>
-          </div>
-          {d.items.slice(0, 4).map((it, i) => (
-            <div key={i} className="mt-2 flex items-center gap-2">
-              <DealThumb src={it.image} />
-              <span className="min-w-0 flex-1 truncate text-xs">{it.name}</span>
-              <span className="flex-none text-xs font-semibold">{formatPrice(it.price)}</span>
-            </div>
+    <div className="mb-3 overflow-hidden rounded-2xl border border-line bg-white/[0.04]">
+      <button type="button" onClick={() => setToggled(!open)} aria-expanded={open} className="flex w-full items-center gap-2.5 px-4 py-3 text-left">
+        <span className="h-2 w-2 flex-none animate-pulse rounded-full bg-orange-400" />
+        <span className="flex-1 text-sm font-semibold">Faol savdolar</span>
+        <span className="rounded-full bg-orange-500/15 px-2 py-0.5 text-xs font-bold text-orange-300">{deals.length}</span>
+        <ChevronDown className={`h-4 w-4 text-muted transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <ul className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
+          {deals.map((d) => (
+            <li key={d.id}>
+              <Link href={d.type === 'buy' ? `/savdo?id=${encodeURIComponent(d.id)}` : '/sotish'} onClick={onGo} className="flex items-center gap-3 px-3 py-2.5 transition hover:bg-white/[0.05]">
+                <DealThumb src={d.items[0]?.image} className="h-11 w-14" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-medium">
+                    {d.items[0]?.name}
+                    {d.items.length > 1 && <span className="text-muted"> +{d.items.length - 1}</span>}
+                  </span>
+                  <span className="block truncate text-[11px] text-orange-300">
+                    {d.type === 'buy' ? 'Xarid' : 'Sotuv'} · {d.type === 'buy' ? dealTitle(d.status) : sellTitle(d.status)}
+                  </span>
+                </span>
+                <span className="flex-none whitespace-nowrap text-[13px] font-semibold">{formatPrice(d.total)}</span>
+              </Link>
+            </li>
           ))}
-          {d.items.length > 4 && <div className="mt-1 text-[11px] text-muted">+{d.items.length - 4} ta skin</div>}
-          <div className="mt-2 flex justify-between border-t border-white/10 pt-2 text-xs">
-            <span className="font-mono text-muted">{d.ref}</span>
-            <span className="font-semibold">{formatPrice(d.total)}</span>
-          </div>
-        </Link>
-      ))}
+        </ul>
+      )}
     </div>
   );
 }

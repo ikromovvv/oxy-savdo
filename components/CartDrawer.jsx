@@ -246,10 +246,10 @@ export default function CartDrawer() {
 
         {step === 'cart' && (
           <>
-            <CartDeal onGo={close} />
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-2">
+            <div className="admin-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-2">
+              <CartDeal onGo={close} empty={allItems.length === 0} />
               {allItems.length === 0 ? (
-                <div className="grid place-items-center gap-3 py-14 text-center">
+                <div className="grid place-items-center gap-3 py-8 text-center">
                   <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/[0.05] text-muted">
                     <ShoppingCart className="h-6 w-6" strokeWidth={2} />
                   </span>
