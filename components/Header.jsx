@@ -389,12 +389,12 @@ export default function Header() {
               <OxyLogo size={22} />
             </Link>
 
-            <nav className="hidden items-center gap-1 md:flex">
+            <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1">
               {mainLinks.map((l) => (
                 <Link
                   key={l.href}
                   href={l.href}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                  className={`whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium transition xl:px-3 ${
                     isActive(l.href) ? 'bg-white/[0.07] text-white' : 'text-white/65 hover:bg-white/5 hover:text-white'
                   }`}
                 >
@@ -463,7 +463,7 @@ export default function Header() {
                   className="hidden h-10 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent/[0.06] px-3.5 text-xs font-semibold text-white transition hover:border-accent/70 hover:shadow-[0_0_16px_rgba(255,255,255,0.25)] sm:flex"
                 >
                   <SteamIcon className="h-3.5 w-3.5" />
-                  <span className="whitespace-nowrap md:hidden lg:inline">{t('steam_login')}</span>
+                  <span className="whitespace-nowrap lg:hidden xl:inline">{t('steam_login')}</span>
                 </a>
               )
             )}
@@ -471,7 +471,7 @@ export default function Header() {
             <button
               onClick={() => setOpen(true)}
               aria-label="Menyu"
-              className="flex h-10 w-10 flex-col items-center justify-center gap-1 rounded-xl border border-line md:hidden"
+              className="flex h-10 w-10 flex-col items-center justify-center gap-1 rounded-xl border border-line lg:hidden"
             >
               <span className="block h-[2px] w-4 bg-white" />
               <span className="block h-[2px] w-4 bg-white" />
@@ -483,7 +483,7 @@ export default function Header() {
       <TopUpModal open={topUp} onClose={() => setTopUp(false)} />
 
       {/* ——— mobil menyu: o'ngdan sirg'alib chiqadigan drawer ——— */}
-      <div className={`fixed inset-0 z-[60] md:hidden ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
+      <div className={`fixed inset-0 z-[60] lg:hidden ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
         <div
           onClick={() => setOpen(false)}
           className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`}
