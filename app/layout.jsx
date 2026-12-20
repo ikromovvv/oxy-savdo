@@ -12,6 +12,7 @@ import Snow from '@/components/Snow';
 import BalanceNudge from '@/components/BalanceNudge';
 import PromoAd from '@/components/PromoAd';
 import DealDock from '@/components/DealDock';
+import UpdateNotice from '@/components/UpdateNotice';
 import { organizationLd, websiteLd } from '@/lib/seo';
 
 const SITE_URL = (
@@ -95,6 +96,7 @@ export default function RootLayout({ children }) {
           <BalanceNudge />
           <PromoAd />
           <DealDock />
+          <UpdateNotice />
         </StoreProvider>
       </body>
     </html>
