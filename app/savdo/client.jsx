@@ -18,8 +18,9 @@ export default function DealClient() {
 
   useEffect(() => {
     const saved = readDeal();
-    const id = new URLSearchParams(window.location.search).get('id');
-    setTarget(id && saved?.id !== id ? { type: 'buy', id } : saved);
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get('id');
+    setTarget(id && saved?.id !== id ? { type: q.get('type') === 'sell' ? 'sell' : 'buy', id } : saved);
   }, []);
 
   const { deal, status, stage, cancelled, seconds, items, total, ref } = useDeal(target === undefined ? null : target);
@@ -66,6 +67,9 @@ export default function DealClient() {
               : !sell && status === 'done' ? 'Savdo yakunlandi. Ishonchingiz uchun rahmat!'
               : !sell && status === 'paid' ? "To'lov qabul qilindi. Admin skinni tayyorlayapti."
               : cancelled ? 'Savdo bekor qilindi. Savol bo\'lsa, admin chatga yozing.'
+              : sell && status === 'accepted' ? "Skiningiz qabul qilindi. Admin to'lovni o'tkazadi."
+              : sell && status === 'frozen' ? "Pul muzlatilgan balansingizda. Savdo tugagach haqiqiy balansga o'tadi."
+              : sell && status === 'done' ? "To'lov o'tkazildi. Ishonchingiz uchun rahmat!"
               : <>{sell ? 'Arizangiz adminga yuborildi.' : 'Buyurtmangiz adminga yuborildi.'} Ishonchingiz uchun rahmat!{' '}
             {sell ? 'Admin chatda javob bermaguncha hech kimga skin yubormang.' : "To'lov tartibini admin chatda yozadi — boshqa odamga pul o'tkazmang."}</>}
           </p>

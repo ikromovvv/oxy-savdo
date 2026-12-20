@@ -21,7 +21,7 @@ export default function DealDock() {
 
   if (!deal || !user || (deal.steamid && deal.steamid !== user.steamid) || /^\/(admin|savdo|rozigrish\/app)/.test(pathname || '')) return null;
   const over = cancelled || stage === 3;
-  const href = deal.type === 'buy' ? `/savdo?id=${encodeURIComponent(deal.id)}` : '/savdo';
+  const href = deal.id ? `/savdo?id=${encodeURIComponent(deal.id)}${deal.type === 'sell' ? '&type=sell' : ''}` : '/savdo';
   const row = (label, value) => (
     <div className="flex items-center justify-between gap-3 text-xs">
       <span className="text-muted">{label}</span>

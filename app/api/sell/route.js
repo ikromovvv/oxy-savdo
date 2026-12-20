@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { payoutPercents, payoutPrice } from '@/lib/sellPricing';
-import { createSell, updateSell } from '@/lib/sellStore';
+import { createSell, listSells, updateSell } from '@/lib/sellStore';
 import { getInventoryWithPrices } from '@/lib/steamInventory';
 import { addMessage } from '@/lib/chatStore';
 
@@ -60,6 +60,16 @@ export async function POST(req) {
     const priced = source.map((i) => ({ ...i, offer: payoutPrice(i.marketPrice, method, pcts), market: Number(i.marketPrice) || 0 }));
     const sum = priced.reduce((s, i) => s + i.offer, 0);
     const usdUzs = Number(process.env.USD_UZS) || 12700;
+
+    // bir skinga ikkita ochiq ariza bo'lmasin
+    const busy = new Set(
+      (await listSells())
+        .filter((s) => s.steamid === String(session.steamid) && ['new', 'accepted'].includes(s.status))
+        .flatMap((s) => (s.items || []).map((i) => i.assetid))
+    );
+    if (priced.some((i) => i.assetid && busy.has(String(i.assetid)))) {
+      return NextResponse.json({ ok: false, error: 'already_submitted' }, { status: 409 });
+    }
 
     const sell = await createSell({
       steamid: String(session.steamid),

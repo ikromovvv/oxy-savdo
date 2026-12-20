@@ -39,6 +39,7 @@ export default function SotishPage() {
   const [payout, setPayout] = useState('balance');
   const [payoutPct, setPayoutPct] = useState({ balance: 85, crypto: 83, cards: 82 });
   const [step, setStep] = useState('list'); // list | sending | ok | err
+  const [dup, setDup] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -122,13 +123,15 @@ export default function SotishPage() {
           payout,
         }),
       });
-      if (!res.ok) throw new Error('failed');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'failed');
       setStep('ok');
       try {
-        saveDeal({ type: 'sell', total, at: Date.now(), steamid: user?.steamid, items: selectedItems.map((i) => ({ name: i.name, price: offer(i), image: i.icon })) });
+        saveDeal({ type: 'sell', id: data.id, ref: data.id, total: Math.round(total * rate), at: Date.now(), steamid: user?.steamid, items: selectedItems.map((i) => ({ name: i.name, price: Math.round(offer(i) * rate), image: i.icon })) });
         window.location.assign('/savdo');
       } catch {}
-    } catch {
+    } catch (e2) {
+      setDup(e2.message === 'already_submitted');
       setStep('err');
     }
   }
@@ -362,7 +365,7 @@ export default function SotishPage() {
           </div>
 
           <form onSubmit={submit} className="flex flex-col gap-3">
-            {step === 'err' && <p className="text-[11px] text-red-400">{t('sell_error')}</p>}
+            {step === 'err' && <p className="text-[11px] text-red-400">{dup ? "Tanlangan skinlardan biriga ariza allaqachon yuborilgan. Holati savatdagi «Faol savdolar»da." : t('sell_error')}</p>}
 
             <button
               type="submit"

@@ -47,7 +47,7 @@ export default function CartDeal({ onGo, empty }) {
         <ul className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
           {deals.map((d) => (
             <li key={d.id}>
-              <Link href={d.type === 'buy' ? `/savdo?id=${encodeURIComponent(d.id)}` : '/sotish'} onClick={onGo} className="flex items-center gap-3 px-3 py-2.5 transition hover:bg-white/[0.05]">
+              <Link href={`/savdo?id=${encodeURIComponent(d.id)}${d.type === 'sell' ? '&type=sell' : ''}`} onClick={onGo} className="flex items-center gap-3 px-3 py-2.5 transition hover:bg-white/[0.05]">
                 <DealThumb src={d.items[0]?.image} className="h-11 w-14" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium">

@@ -7,11 +7,28 @@ import { withImages } from '@/lib/orderImages';
 
 export const dynamic = 'force-dynamic';
 
-// GET /api/my/deals — foydalanuvchining tugallanmagan savdolari (sotib olish va sotish), skin rasmlari bilan
-export async function GET() {
+const sellDeal = (s) => ({
+  type: 'sell',
+  id: s.id,
+  ref: s.id,
+  status: s.status,
+  frozen: Boolean(s.credited?.frozen && !s.released),
+  total: s.sumUzs,
+  at: s.createdAt,
+  items: (s.items || []).map((i) => ({ name: i.name, price: Math.round(i.offer * (s.usdUzs || 12700)), image: i.icon })),
+});
+
+// GET /api/my/deals — foydalanuvchining tugallanmagan savdolari (sotib olish va sotish), skin rasmlari bilan.
+// ?id=S... — bitta sotish arizasi (yopilgan bo'lsa ham)
+export async function GET(req) {
   const steamid = verifySessionToken(cookies().get(SESSION_COOKIE)?.value)?.steamid;
   if (!steamid) return NextResponse.json({ deals: [] }, { status: 401 });
   try {
+    const id = new URL(req.url).searchParams.get('id');
+    if (id) {
+      const s = (await listSells()).find((x) => x.id === id && x.steamid === String(steamid));
+      return NextResponse.json({ deal: s ? sellDeal(s) : null });
+    }
     const [orders, sells] = await Promise.all([listOrders({ steamid: String(steamid) }), listSells()]);
     const buys = await Promise.all(
       orders
@@ -30,15 +47,7 @@ export async function GET() {
     const mine = sells
       .filter((s) => s.steamid === String(steamid) && (['new', 'accepted'].includes(s.status) || (s.credited?.frozen && !s.released && s.status !== 'rejected')))
       .slice(0, 5)
-      .map((s) => ({
-        type: 'sell',
-        id: s.id,
-        ref: s.id,
-        status: s.status,
-        total: s.sumUzs,
-        at: s.createdAt,
-        items: (s.items || []).map((i) => ({ name: i.name, price: Math.round(i.offer * (s.usdUzs || 12700)), image: i.icon })),
-      }));
+      .map(sellDeal);
     return NextResponse.json({ deals: [...buys, ...mine].sort((a, b) => b.at - a.at) });
   } catch (e) {
     console.error('[api/my/deals]', e.message);
