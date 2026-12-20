@@ -60,8 +60,12 @@ export default function DealClient() {
           </div>
 
           <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-relaxed text-amber-200">
-            {sell ? 'Arizangiz adminga yuborildi.' : 'Buyurtmangiz adminga yuborildi.'} Ishonchingiz uchun rahmat!{' '}
-            {sell ? 'Admin chatda javob bermaguncha hech kimga skin yubormang.' : "To'lov tartibini admin chatda yozadi — boshqa odamga pul o'tkazmang."}
+            {!sell && status === 'sent' ? 'Skin yuborildi. Steam trade takliflaringizni tekshiring. Qabul qilishdan oldin skin nomini solishtiring.'
+              : !sell && status === 'done' ? 'Savdo yakunlandi. Ishonchingiz uchun rahmat!'
+              : !sell && status === 'paid' ? "To'lov qabul qilindi. Admin skinni tayyorlayapti."
+              : cancelled ? 'Savdo bekor qilindi. Savol bo\'lsa, admin chatga yozing.'
+              : <>{sell ? 'Arizangiz adminga yuborildi.' : 'Buyurtmangiz adminga yuborildi.'} Ishonchingiz uchun rahmat!{' '}
+            {sell ? 'Admin chatda javob bermaguncha hech kimga skin yubormang.' : "To'lov tartibini admin chatda yozadi — boshqa odamga pul o'tkazmang."}</>}
           </p>
 
           <dl className="mt-5 space-y-2 text-sm">

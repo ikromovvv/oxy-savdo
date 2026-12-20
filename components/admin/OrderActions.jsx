@@ -15,7 +15,7 @@ export default function OrderActions({ orderRef }) {
 
   const load = useCallback(
     () =>
-      fetch(`/api/admin/orders/${encodeURIComponent(orderRef)}`, { cache: 'no-store' })
+      fetch(`/api/admin/orders/${encodeURIComponent(orderRef)}?images=1`, { cache: 'no-store' })
         .then((r) => r.json())
         .then((d) => d.order && setOrder(d.order))
         .catch(() => {}),

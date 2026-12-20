@@ -245,7 +245,7 @@ export default function ChatWidget({ embedded = false }) {
             </div>
           ) : (
             <>
-              <div ref={listRef} className="min-h-[220px] flex-1 space-y-2 overflow-y-auto px-4 py-4">
+              <div ref={listRef} className="admin-scroll min-h-[220px] flex-1 space-y-2 overflow-y-auto px-4 py-4">
                 {messages.length === 0 && (
                   <div className="rounded-2xl bg-white/5 px-3.5 py-2.5 text-sm leading-relaxed text-white/80">
                     Salom! Skin sotish, balans yoki buyurtma bo'yicha savolingizni yozing. Admin shu yerda javob beradi.

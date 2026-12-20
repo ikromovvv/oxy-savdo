@@ -140,7 +140,7 @@ export default function AdminChats({ onGo }) {
         <div className="border-b border-line px-4 py-3 text-xs text-muted">
           {threads ? `${threads.length} ta suhbat` : 'Yuklanmoqda…'}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="admin-scroll min-h-0 flex-1 overflow-y-auto">
           {threads && threads.length === 0 && <p className="p-6 text-center text-sm text-muted">Hali xabar yo'q. Foydalanuvchi saytdagi chat tugmasidan yozsa, shu yerda ko'rinadi.</p>}
           {(threads || []).map((t) => (
             <button
@@ -186,7 +186,7 @@ export default function AdminChats({ onGo }) {
               )}
             </div>
 
-            <div ref={listRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4">
+            <div ref={listRef} className="admin-scroll min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4">
               {messages.map((m, i) => (
                 <Fragment key={m.id}>
                 {newDay(messages, i) && <div className="py-1 text-center"><span className="rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/70">{dayLabel(m.at)}</span></div>}
