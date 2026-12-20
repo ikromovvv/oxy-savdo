@@ -41,6 +41,8 @@ export default function BuyCatalogHome() {
   const [sort, setSort] = useState('price_desc');
   const [rarity, setRarity] = useState('all');
   const [availability, setAvailability] = useState('all');
+  // "keyin ochiladi" skin bo'lmasa mavjudlik filtri ko'rsatilmaydi (bo'sh ro'yxat chiqmasin)
+  const [hasLocked, setHasLocked] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [items, setItems] = useState([]);
@@ -83,6 +85,7 @@ export default function BuyCatalogHome() {
         } else {
           setItems((prev) => (append ? [...prev, ...data.items] : data.items));
           setTotal(data.total || 0);
+          setHasLocked(Boolean(data.hasLocked));
           if (data.weaponCounts) setWeaponCounts(data.weaponCounts);
           if (data.weaponTypes?.length) setAvailableWeaponTypes(data.weaponTypes);
         }
@@ -300,7 +303,7 @@ export default function BuyCatalogHome() {
               </div>
             </div>
 
-            <div>
+            <div className={hasLocked ? '' : 'hidden'}>
               <div className="label mb-2 !text-[10px]">{t('catalog_avail')}</div>
               <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-line p-1">
                 {availOptions.map((o) => {
@@ -490,7 +493,7 @@ export default function BuyCatalogHome() {
             </div>
 
             {/* mavjudlik */}
-            <div className="px-5 py-4">
+            <div className={hasLocked ? 'px-5 py-4' : 'hidden'}>
               <div className="label mb-2.5">{t('catalog_avail')}</div>
               <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-line p-1">
                 {availOptions.map((o) => {
