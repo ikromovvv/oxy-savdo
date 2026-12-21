@@ -15,7 +15,7 @@ const WEAR_COLOR = { FN: '#22c55e', MW: '#a3e635', FT: '#eab308', WW: '#f97316',
 const RARITIES = ['Consumer Grade', 'Industrial Grade', 'Mil-Spec Grade', 'Restricted', 'Classified', 'Covert', 'Extraordinary', 'Contraband'];
 const TYPES = [
   ['rifle', 'Vintovkalar'], ['sniper', 'Snayperkalar'], ['pistol', 'Pistoletlar'], ['smg', 'SMG'],
-  ['heavy', "Og'ir qurol"], ['knife', 'Pichoqlar'], ['gloves', "Qo'lqoplar"],
+  ['heavy', "Og'ir qurol"], ['knife', 'Pichoqlar'], ['gloves', "Qo'lqoplar"], ['agent', 'Agentlar'],
 ];
 const STEAM_IMG = /steamstatic\.com\/economy\/image\//;
 const TRADE_KEY = 'oxy:adminTradeUrl';
