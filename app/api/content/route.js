@@ -12,5 +12,5 @@ export async function GET(req) {
   const data = await readDoc(`content:${key}`, null);
   if (key !== 'tgbot') return NextResponse.json({ data });
   // botda qo'shilgan adminlar alohida beriladi (panel ro'yxatiga aralashib saqlanib qolmasin)
-  return NextResponse.json({ data, botAdmins: await listBotAdmins() });
+  return NextResponse.json({ data, botAdmins: (await listBotAdmins()).filter((a) => a.username) });
 }
