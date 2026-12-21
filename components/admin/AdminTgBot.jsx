@@ -33,7 +33,7 @@ export default function AdminTgBot() {
   return (
     <section className="card space-y-2 p-4">
       <h2 className="text-lg font-semibold">Telegram bot adminlari</h2>
-      <p className="text-xs text-muted">Shu yerga qo'shilgan adminlar saytdagi «Yordam» sahifasida chiqadi.</p>
+      <p className="text-xs text-muted">Saytdagi «Yordam» sahifasida chiqadi. Botning o'zida /admin_qush @username bilan qo'shilganlar ham avtomatik chiqadi.</p>
       <input value={data.bot} onChange={(e) => setData({ ...data, bot: e.target.value })} placeholder="Bot username (oxygensavdobot)" aria-label="Bot username" className={inputCls} />
       {data.admins.map((a, i) => (
         <div key={i} className="flex flex-col gap-2 sm:flex-row">

@@ -7,7 +7,11 @@ export function useBotInfo() {
   useEffect(() => {
     fetch('/api/content?key=tgbot', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((d) => setInfo(d.data))
+      .then((d) => {
+        const all = [...(d.data?.admins || []), ...(d.botAdmins || [])];
+        const admins = all.filter((a, i) => all.findIndex((b) => b.username.toLowerCase() === a.username.toLowerCase()) === i);
+        setInfo({ bot: d.data?.bot ?? 'oxygensavdobot', tradeUrl: d.data?.tradeUrl || '', admins });
+      })
       .catch(() => {});
   }, []);
   return info;

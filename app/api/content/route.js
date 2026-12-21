@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { CONTENT } from '@/lib/content';
 import { readDoc } from '@/lib/jsonStore';
+import { listBotAdmins } from '@/lib/botAdmins';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,5 +9,8 @@ export const dynamic = 'force-dynamic';
 export async function GET(req) {
   const key = new URL(req.url).searchParams.get('key');
   if (!Object.hasOwn(CONTENT, key || '')) return NextResponse.json({ data: null }, { status: 400 });
-  return NextResponse.json({ data: await readDoc(`content:${key}`, null) });
+  const data = await readDoc(`content:${key}`, null);
+  if (key !== 'tgbot') return NextResponse.json({ data });
+  // botda qo'shilgan adminlar alohida beriladi (panel ro'yxatiga aralashib saqlanib qolmasin)
+  return NextResponse.json({ data, botAdmins: await listBotAdmins() });
 }
