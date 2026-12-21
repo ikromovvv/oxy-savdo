@@ -110,6 +110,18 @@ export async function POST(req) {
       telegram: 'pending',
     });
 
+    // xabarlarda narxlar so'mda
+    const som = (usd) => `${Math.round(usd * usdUzs).toLocaleString('ru-RU')} so'm`;
+    // chat xabari uzunligi cheklangan — jami summa kesilib qolmasligi uchun ro'yxat qisqartiriladi
+    const chatLines = [];
+    let left = 800;
+    for (const i of priced) {
+      const line = `• ${i.name} — ${som(i.offer)}`;
+      if ((left -= line.length + 1) < 0) break;
+      chatLines.push(line);
+    }
+    if (chatLines.length < priced.length) chatLines.push(`… yana ${priced.length - chatLines.length} ta skin`);
+
     // Suhbatga avtomatik xabar: admin chatda "shu odam skin sotyapti" ni ko'radi, foydalanuvchi esa tasdiq oladi
     try {
       await addMessage(
@@ -121,8 +133,8 @@ export async function POST(req) {
           items: priced.map((i) => ({ id: i.assetid, name: i.name, image: i.icon })),
           text:
             `📦 Skin sotish arizasi #${sell.id}\n` +
-            priced.map((i) => `• ${i.name} — $${i.offer.toFixed(2)}`).join('\n') +
-            `\nJami: $${sum.toFixed(2)} (${PAYOUT_LABEL[method] || method})\n` +
+            chatLines.join('\n') +
+            `\nJami: ${som(sum)} (${PAYOUT_LABEL[method] || method})\n` +
             `Admin tez orada siz bilan bog'lanadi.`,
         }
       );
@@ -132,7 +144,7 @@ export async function POST(req) {
     }
 
     const lines = priced
-      .map((i) => `• ${i.name}${i.exterior ? ` (${i.exterior})` : ''} — $${i.offer.toFixed(2)} (bozor $${i.market.toFixed(2)})`)
+      .map((i) => `• ${i.name}${i.exterior ? ` (${i.exterior})` : ''} — ${som(i.offer)} (bozor ${som(i.market)})`)
       .join('\n');
 
     const text =
@@ -142,7 +154,7 @@ export async function POST(req) {
       (tg ? `✈️ ${tg}\n` : '') +
       `💳 To'lov usuli: ${PAYOUT_LABEL[method] || method}\n\n` +
       `${lines}\n\n` +
-      `💵 Jami: $${sum.toFixed(2)} (${pcts[method]}%)\n` +
+      `💵 Jami: ${som(sum)} (${pcts[method]}%)\n` +
       `Admin panel -> Sotish arizalari`;
 
     const botToken = process.env.TELEGRAM_BOT_TOKEN;

@@ -28,7 +28,8 @@ const when = (ts) => {
     return '—';
   }
 };
-const usd = (v) => (v == null ? '—' : `$${Number(v).toFixed(2)}`);
+// ariza kursi bo'yicha so'mda
+const som = (v, rate) => (v == null ? '—' : formatPrice(Math.round(v * (rate || 12700))));
 const tgLink = (h) => {
   const u = String(h || '').trim().replace(/^@/, '').replace(/^https?:\/\/t\.me\//, '');
   return /^[A-Za-z0-9_]{4,32}$/.test(u) ? `https://t.me/${u}` : null;
@@ -127,10 +128,10 @@ function SkinModal({ it, sell, onClose }) {
               </>
             )}
             <div className="mt-3 divide-y divide-line">
-              <Row k="Skinport" v={usd(it.skinportUsd)} />
-              <Row k="LIS-Skins" v={usd(it.lisUsd)} />
-              <Row k="Asos (bozor) narxi" v={<b>{usd(it.market)}</b>} />
-              <Row k={`Sotuvchiga taklif (${sell.pct}%)`} v={<b className="text-accent">{usd(it.offer)} · {formatPrice(uzs)}</b>} />
+              <Row k="Skinport" v={som(it.skinportUsd, sell.usdUzs)} />
+              <Row k="LIS-Skins" v={som(it.lisUsd, sell.usdUzs)} />
+              <Row k="Asos (bozor) narxi" v={<b>{som(it.market, sell.usdUzs)}</b>} />
+              <Row k={`Sotuvchiga taklif (${sell.pct}%)`} v={<b className="text-accent">{formatPrice(uzs)}</b>} />
             </div>
           </div>
 
@@ -188,8 +189,7 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
           <div className="text-xs text-muted">{when(s.createdAt)} · {items.length} ta skin · {PAYOUT[s.payout] || s.payout}</div>
         </div>
         <div className="text-right">
-          <div className="text-lg font-bold tracking-tight">{usd(s.sumUsd)}</div>
-          <div className="text-xs text-muted">≈ {formatPrice(s.sumUzs)}</div>
+          <div className="text-lg font-bold tracking-tight">{formatPrice(s.sumUzs)}</div>
         </div>
         <Svg d={Icon.chevron} className={`h-4 w-4 flex-none text-muted transition ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -238,8 +238,8 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-semibold">{usd(it.offer)}</div>
-                  <div className="text-[11px] text-muted">bozor {usd(it.market)}</div>
+                  <div className="text-sm font-semibold">{som(it.offer, s.usdUzs)}</div>
+                  <div className="text-[11px] text-muted">bozor {som(it.market, s.usdUzs)}</div>
                 </div>
                 <Svg d={Icon.chevron} className="h-4 w-4 -rotate-90 text-muted transition group-hover:text-white" />
               </button>
@@ -355,8 +355,8 @@ export default function AdminSells() {
     );
   }, [sells, filter, q]);
 
-  const unpaidUsd = (sells || []).filter((s) => s.status === 'new' || s.status === 'accepted').reduce((a, s) => a + (s.sumUsd || 0), 0);
-  const paidUsd = (sells || []).filter((s) => s.status === 'paid').reduce((a, s) => a + (s.sumUsd || 0), 0);
+  const unpaid = (sells || []).filter((s) => s.status === 'new' || s.status === 'accepted').reduce((a, s) => a + (s.sumUzs || 0), 0);
+  const paidSum = (sells || []).filter((s) => s.status === 'paid').reduce((a, s) => a + (s.sumUzs || 0), 0);
 
   const Stat = ({ label, value, sub, cls = '' }) => (
     <div className="card p-4">
@@ -376,8 +376,8 @@ export default function AdminSells() {
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Jami arizalar" value={counts.all} />
-        <Stat label="Kutilmoqda" value={counts.new + counts.accepted} sub={`${usd(unpaidUsd)} to'lanmagan`} cls="text-amber-300" />
-        <Stat label="To'langan" value={counts.paid} sub={usd(paidUsd)} cls="text-emerald-300" />
+        <Stat label="Kutilmoqda" value={counts.new + counts.accepted} sub={`${formatPrice(unpaid)} to'lanmagan`} cls="text-amber-300" />
+        <Stat label="To'langan" value={counts.paid} sub={formatPrice(paidSum)} cls="text-emerald-300" />
         <Stat label="Rad etilgan" value={counts.rejected} />
       </div>
 
