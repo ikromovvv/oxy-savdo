@@ -99,6 +99,7 @@ export default function AdminPage() {
   const [authed, setAuthed] = useState(false);
   const [configured, setConfigured] = useState(true);
   const [provider, setProvider] = useState('');
+  const [hasLis, setHasLis] = useState(false);
   const [adminName, setAdminName] = useState('');
   const [role, setRole] = useState('admin');
   const [username, setUsername] = useState('');
@@ -132,6 +133,7 @@ export default function AdminPage() {
       .then((d) => {
         setAuthed(Boolean(d.admin));
         setProvider(d.provider || '');
+        setHasLis(Boolean(d.lisKeyConfigured));
         setAdminName(d.name || '');
         setRole(d.role || 'admin');
         setConfigured(d.configured !== false);
@@ -212,6 +214,7 @@ export default function AdminPage() {
           .then((x) => x.json())
           .then((m) => {
             setProvider(m.provider || '');
+            setHasLis(Boolean(m.lisKeyConfigured));
             setRole(m.role || 'admin');
           })
           .catch(() => {});
@@ -291,8 +294,8 @@ export default function AdminPage() {
     );
   }
 
-  // Yetkazib beruvchi bo'limi faqat faol provayderga (FULFILL_PROVIDER) ko'rinadi
-  const nav = role === 'stats' ? STAT_NAV : [...NAV.filter((n) => !n.provider || n.provider === provider), ...STAT_NAV];
+  // Yetkazib beruvchi bo'limi faol provayderga ko'rinadi; LIS — kaliti bor adminga qo'lda rejimda ham (balans, katalog)
+  const nav = role === 'stats' ? STAT_NAV : [...NAV.filter((n) => !n.provider || n.provider === provider || (n.provider === 'lis' && hasLis)), ...STAT_NAV];
   // manzildagi bo'lim; yo'q yoki ruxsat berilmagan bo'lsa — bosh sahifa
   const wanted = keyOf(slug);
   const view = nav.some((n) => n.key === wanted) || (role !== 'stats' && ['orders', 'failed'].includes(wanted)) ? wanted : role === 'stats' ? 'stat_overview' : 'dashboard';
