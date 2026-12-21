@@ -143,8 +143,16 @@ export default function ChatWidget({ embedded = false }) {
     return () => clearInterval(id);
   }, [user, hidden, open, poll]);
 
+  // yuqoridagi eski xabarni o'qiyotganda pastga sakratmaymiz
+  const stick = useRef(true);
+  const toBottom = () => {
+    if (stick.current) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  };
   useEffect(() => {
-    if (open) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+    stick.current = true;
+  }, [open]);
+  useEffect(() => {
+    if (open) toBottom();
   }, [messages, open]);
 
   // sotish sahifasidan "Chatni ochish" havolasi uchun
@@ -192,6 +200,7 @@ export default function ChatWidget({ embedded = false }) {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(r.status === 429 ? "Juda tez yozyapsiz, biroz kuting" : "Yuborib bo'lmadi, qayta urinib ko'ring");
       lastAt.current = Math.max(lastAt.current, d.message.at);
+      stick.current = true;
       setMessages((prev) => [...prev, d.message]);
       setText('');
       setPending(null);
@@ -210,7 +219,7 @@ export default function ChatWidget({ embedded = false }) {
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Chatni yopish' : 'Chat'}
-        className={`${!open && unread > 0 ? 'chat-fab-ring ' : ''}chat-fab fixed bottom-4 right-4 z-[55] flex h-14 items-center justify-center gap-2 rounded-full border border-white/60 bg-gradient-to-b from-white to-zinc-200 text-ink transition duration-200 hover:-translate-y-0.5 active:scale-95 sm:bottom-6 sm:right-6 ${open ? 'w-14' : 'w-14 sm:w-auto sm:pl-4 sm:pr-5'}`}
+        className={`${!open && unread > 0 ? 'chat-fab-ring ' : ''}chat-fab fixed bottom-4 right-4 z-[55] flex h-14 items-center justify-center gap-2 rounded-full border border-white/60 bg-gradient-to-b from-white to-zinc-200 text-ink transition duration-200 hover:-translate-y-0.5 active:scale-95 sm:bottom-6 sm:right-6 ${open ? 'w-14 max-sm:hidden' : 'w-14 sm:w-auto sm:pl-4 sm:pr-5'}`}
       >
         {open ? (
           <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -227,13 +236,18 @@ export default function ChatWidget({ embedded = false }) {
       )}
 
       {open && (
-        <div className={embedded ? 'flex h-[560px] flex-col overflow-hidden rounded-3xl border border-line bg-ink' : 'chat-panel-in fixed inset-x-3 bottom-20 z-[55] flex max-h-[min(560px,calc(100vh-7rem))] flex-col overflow-hidden rounded-3xl border border-line bg-ink shadow-[0_20px_60px_rgba(0,0,0,0.6)] sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[380px]'}>
+        <div className={embedded ? 'flex h-[560px] flex-col overflow-hidden rounded-3xl border border-line bg-ink' : 'chat-panel-in fixed inset-x-0 top-0 z-[60] flex h-[100dvh] flex-col overflow-hidden bg-ink sm:inset-x-auto sm:top-auto sm:bottom-24 sm:right-6 sm:h-auto sm:max-h-[min(560px,calc(100vh-7rem))] sm:w-[380px] sm:rounded-3xl sm:border sm:border-line sm:shadow-[0_20px_60px_rgba(0,0,0,0.6)]'}>
           <div className="flex items-center gap-3 border-b border-line px-4 py-3">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-sm font-bold text-ink">O</span>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold">OXY admin</div>
               <div className="text-[11px] text-muted">Admin odatda tez javob beradi</div>
             </div>
+            {!embedded && (
+              <button type="button" onClick={() => setOpen(false)} aria-label="Chatni yopish" className="grid h-10 w-10 flex-none place-items-center rounded-xl border border-line text-white/75 sm:hidden">
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            )}
           </div>
 
           {!user ? (
@@ -245,7 +259,15 @@ export default function ChatWidget({ embedded = false }) {
             </div>
           ) : (
             <>
-              <div ref={listRef} className="admin-scroll min-h-[220px] flex-1 space-y-2 overflow-y-auto px-4 py-4">
+              <div
+                ref={listRef}
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+                }}
+                onLoadCapture={toBottom} // rasm yuklanib ro'yxat uzaysa ham pastda qolamiz
+                className="admin-scroll min-h-[220px] flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 py-4"
+              >
                 {messages.length === 0 && (
                   <div className="rounded-2xl bg-white/5 px-3.5 py-2.5 text-sm leading-relaxed text-white/80">
                     Salom! Skin sotish, balans yoki buyurtma bo'yicha savolingizni yozing. Admin shu yerda javob beradi.
@@ -341,7 +363,7 @@ export default function ChatWidget({ embedded = false }) {
                   rows={1}
                   maxLength={1000}
                   placeholder="Xabar yozing…"
-                  className="max-h-28 min-h-[40px] flex-1 resize-none rounded-xl border border-line bg-white/5 px-3 py-2 text-sm outline-none focus:border-white/30"
+                  className="max-h-28 min-h-[40px] flex-1 resize-none rounded-xl border border-line bg-white/5 px-3 py-2 text-base outline-none focus:border-white/30 sm:text-sm"
                 />
                 <button type="submit" disabled={sending || (!text.trim() && !pending)} aria-label="Yuborish" className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white text-ink transition disabled:opacity-40">
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7Z" /></svg>
