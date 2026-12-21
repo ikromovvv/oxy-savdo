@@ -6,6 +6,7 @@ import { payoutPercents, payoutPrice } from '@/lib/sellPricing';
 import { createSell, listSells, updateSell } from '@/lib/sellStore';
 import { getInventoryWithPrices } from '@/lib/steamInventory';
 import { addMessage } from '@/lib/chatStore';
+import { parseTradeUrl } from '@/lib/steamTrade';
 
 // Skin sotish ARIZASI: avval saqlanadi (admin panel -> "Sotish arizalari"),
 // keyin Telegram'ga xabar yuboriladi. Balansga pul avtomatik TUSHMAYDI —
@@ -33,6 +34,11 @@ export async function POST(req) {
     if (!Array.isArray(items) || items.length === 0 || items.length > 200) {
       return NextResponse.json({ ok: false, error: 'invalid' }, { status: 400 });
     }
+
+    // admin taklifni shu linkka yuboradi — u aynan kirgan akkauntniki bo'lishi kerak
+    const trade = parseTradeUrl(data.tradeUrl);
+    const own = trade && /^\d{17}$/.test(String(session.steamid)) && BigInt(session.steamid) - 76561197960265728n === BigInt(trade.partner);
+    if (!own) return NextResponse.json({ ok: false, error: 'trade_url_invalid' }, { status: 400 });
 
     // Skin va bozor narxi SERVERDAGI inventardan olinadi (brauzer yuborgan narxga ishonilmaydi).
     // Inventar olinmasa (Steam javob bermadi) — brauzer ma'lumoti "tekshirilmagan" deb saqlanadi.
@@ -77,6 +83,7 @@ export async function POST(req) {
       profileUrl: String(session.profileUrl || ''),
       phone: String(phone).slice(0, 40),
       tg: String(tg).slice(0, 64),
+      tradeUrl: trade.url,
       payout: method,
       pct: pcts[method],
       usdUzs,

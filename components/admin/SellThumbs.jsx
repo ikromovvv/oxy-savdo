@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import DealThumb from '../DealThumb';
 import { formatPrice } from '@/lib/products';
 import { ask } from '@/lib/dialog';
+import { offerUrl } from '@/lib/sellOffer';
 
 const LABEL = { new: 'Yangi', accepted: 'Skin qabul qilindi', paid: "To'landi", rejected: 'Rad etildi' };
 
@@ -51,6 +52,9 @@ export default function SellThumbs({ sellId }) {
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold">{frozen ? 'Pul muzlatilgan' : LABEL[sell.status] || sell.status}</span>
+        {canEdit && sell.status === 'new' && sell.tradeUrl && (
+          <a href={offerUrl(sell)} target="_blank" rel="noreferrer" className={btn}>Skinni so'rash ↗</a>
+        )}
         {canEdit && sell.status === 'new' && (
           <button type="button" disabled={busy} className={btn} onClick={() => patch('skin Steam orqali qabul qilindimi?', { status: 'accepted' })}>Skin qabul qildim</button>
         )}

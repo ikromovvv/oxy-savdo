@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-export function useBotInfo() {
+function useBotInfo() {
   const [info, setInfo] = useState(null);
   useEffect(() => {
     fetch('/api/content?key=tgbot', { cache: 'no-store' })
@@ -10,7 +10,7 @@ export function useBotInfo() {
       .then((d) => {
         const all = [...(d.data?.admins || []), ...(d.botAdmins || [])];
         const admins = all.filter((a, i) => all.findIndex((b) => b.username.toLowerCase() === a.username.toLowerCase()) === i);
-        setInfo({ bot: d.data?.bot ?? 'oxygensavdobot', tradeUrl: d.data?.tradeUrl || '', admins });
+        setInfo({ bot: d.data?.bot ?? 'oxygensavdobot', admins });
       })
       .catch(() => {});
   }, []);

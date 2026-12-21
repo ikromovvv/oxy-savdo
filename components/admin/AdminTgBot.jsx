@@ -1,6 +1,6 @@
 'use client';
 
-// Telegram bot adminlari (Yordam sahifasida chiqadi) va sotish uchun admin trade-linki
+// Telegram bot adminlari (Yordam sahifasida chiqadi)
 import { useEffect, useState } from 'react';
 import { inputCls } from './ui';
 
@@ -11,7 +11,7 @@ export default function AdminTgBot() {
   useEffect(() => {
     fetch('/api/content?key=tgbot', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((d) => setData(d.data || { bot: 'oxygensavdobot', admins: [], tradeUrl: '' }))
+      .then((d) => setData(d.data || { bot: 'oxygensavdobot', admins: [] }))
       .catch(() => setMsg("Yuklab bo'lmadi"));
   }, []);
 
@@ -24,10 +24,10 @@ export default function AdminTgBot() {
     const r = await fetch('/api/admin/content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'tgbot', data }) }).catch(() => null);
     if (!r?.ok) return setMsg("Saqlab bo'lmadi");
     const saved = (await r.json()).data;
-    const bad = saved.admins.length < lost || (data.tradeUrl.trim() && !saved.tradeUrl);
+    const bad = saved.admins.length < lost;
     // noto'g'ri yozilgan qator o'chib ketmasin — formada qoldiramiz
     if (!bad) setData(saved);
-    setMsg(bad ? "Saqlandi, lekin noto'g'ri yozilgan username yoki trade-link qabul qilinmadi." : 'Saqlandi ✓');
+    setMsg(bad ? "Saqlandi, lekin noto'g'ri yozilgan username qabul qilinmadi." : 'Saqlandi ✓');
   }
 
   return (
@@ -43,9 +43,6 @@ export default function AdminTgBot() {
         </div>
       ))}
       <button type="button" onClick={() => setData({ ...data, admins: [...data.admins, { name: '', username: '' }] })} className="btn-ghost text-sm">+ Admin qo'shish</button>
-      <h3 className="pt-3 text-sm font-semibold">Sotilgan skin keladigan trade-link</h3>
-      <p className="text-xs text-muted">Skin sotayotgan mijozga shu link ochiladi.</p>
-      <input value={data.tradeUrl} onChange={(e) => setData({ ...data, tradeUrl: e.target.value })} placeholder="https://steamcommunity.com/tradeoffer/new/?partner=…&token=…" aria-label="Admin trade-linki" className={inputCls} />
       <div className="flex items-center gap-3">
         <button type="button" onClick={save} className="btn-primary text-sm">Saqlash</button>
         {msg && <span className="text-xs text-muted">{msg}</span>}

@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@/components/StoreProvider';
 import SteamLoginGate from '@/components/SteamLoginGate';
 import Select from '@/components/Select';
-import { useBotInfo } from '@/components/BotInfo';
+import { isValidTradeUrl } from '@/lib/steamTrade';
 
 const EXTERIOR_SHORT = {
   'Factory New': 'FN',
@@ -20,7 +20,15 @@ const EXTERIOR_SHORT = {
 
 export default function SotishPage() {
   const { t, user, userLoading } = useStore();
-  const adminTrade = useBotInfo()?.tradeUrl;
+  // trade-link bir marta kiritiladi (xarid bilan bitta xotira)
+  const [tradeUrl, setTradeUrl] = useState('');
+  const [tradeErr, setTradeErr] = useState(false);
+  useEffect(() => {
+    try {
+      const v = user?.steamid && localStorage.getItem(`oxy:trade:${user.steamid}`);
+      if (v) setTradeUrl(v);
+    } catch {}
+  }, [user?.steamid]);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -115,9 +123,7 @@ export default function SotishPage() {
   async function submit(e) {
     e.preventDefault();
     setStep('sending');
-    // Steam oynasi bosish paytidayoq ochiladi (javobdan keyin ochilsa brauzer bloklaydi)
-    const steam = adminTrade ? window.open('', '_blank') : null;
-    if (steam) steam.opener = null;
+    setTradeErr(false);
     try {
       const res = await fetch('/api/sell', {
         method: 'POST',
@@ -126,18 +132,21 @@ export default function SotishPage() {
           items: selectedItems.map((i) => ({ name: i.name, exterior: i.exterior, price: offer(i), marketPrice: i.price, assetid: i.assetid, icon: i.icon })),
           total,
           payout,
+          tradeUrl,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'failed');
       setStep('ok');
-      if (steam) steam.location.replace(adminTrade);
+      try {
+        localStorage.setItem(`oxy:trade:${user.steamid}`, tradeUrl.trim());
+      } catch {}
       try {
         saveDeal({ type: 'sell', id: data.id, ref: data.id, total: Math.round(total * rate), at: Date.now(), steamid: user?.steamid, items: selectedItems.map((i) => ({ name: i.name, price: Math.round(offer(i) * rate), image: i.icon })) });
         window.location.assign('/savdo');
       } catch {}
     } catch (e2) {
-      steam?.close();
+      setTradeErr(e2.message === 'trade_url_invalid');
       setDup(e2.message === 'already_submitted');
       setStep('err');
     }
@@ -372,16 +381,22 @@ export default function SotishPage() {
           </div>
 
           <form onSubmit={submit} className="flex flex-col gap-3">
-            {step === 'err' && <p className="text-[11px] text-red-400">{dup ? "Tanlangan skinlardan biriga ariza allaqachon yuborilgan. Holati savatdagi «Faol savdolar»da." : t('sell_error')}</p>}
+            {step === 'err' && <p className="text-[11px] text-red-400">{tradeErr ? "Trade-link noto'g'ri yoki boshqa akkauntniki. O'z akkauntingizdagi linkni qo'ying." : dup ? "Tanlangan skinlardan biriga ariza allaqachon yuborilgan. Holati savatdagi «Faol savdolar»da." : t('sell_error')}</p>}
+
+            <div>
+              <label htmlFor="sell-trade" className="label mb-2 block">Steam trade-linkingiz</label>
+              <input id="sell-trade" value={tradeUrl} onChange={(e) => setTradeUrl(e.target.value)} placeholder="https://steamcommunity.com/tradeoffer/new/?partner=…&token=…" className="w-full rounded-xl border border-line bg-white/5 px-3 py-2.5 text-base outline-none sm:text-sm" />
+              <a href="https://steamcommunity.com/my/tradeoffers/privacy#trade_offer_access_url" target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-[11px] text-accent hover:underline">Linkni qayerdan olaman?</a>
+              <p className="text-[11px] leading-relaxed text-muted">Admin sizga Steam'da taklif yuboradi — siz faqat qabul qilasiz.</p>
+            </div>
 
             <button
               type="submit"
-              disabled={!selectedItems.length || step === 'sending'}
+              disabled={!selectedItems.length || !isValidTradeUrl(tradeUrl) || step === 'sending'}
               className="btn-primary w-full disabled:opacity-40"
             >
               {step === 'sending' ? t('sell_sending') : t('sell_submit')}
             </button>
-            {adminTrade && <p className="text-[11px] leading-relaxed text-muted">Bosishingiz bilan Steam yangi oynada ochiladi — tanlagan skin(lar)ni qo'shib yuboring.</p>}
           </form>
         </aside>
       </div>
