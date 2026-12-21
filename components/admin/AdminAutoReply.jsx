@@ -10,7 +10,7 @@ const FIXED = [
 ];
 const box = 'w-full rounded-xl border border-line bg-white/5 px-3 py-2 text-sm outline-none focus:border-white/30';
 
-export default function AdminAutoReply() {
+export default function AdminAutoReply({ onSaved }) {
   const [s, setS] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -34,6 +34,7 @@ export default function AdminAutoReply() {
     if (r?.ok) {
       setS((await r.json()).settings);
       setMsg('Saqlandi');
+      onSaved?.();
     } else setMsg("Saqlab bo'lmadi");
     setBusy(false);
   }

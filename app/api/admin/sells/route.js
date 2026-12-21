@@ -40,7 +40,7 @@ export async function PATCH(req) {
       const c = await creditWallet({ steamid: sell.steamid, amount, kind: 'release', ref: sell.id, key: `sellrel-in:${sell.id}`, note: `Skin sotuvi yakunlandi (${sell.items?.length || 0} ta)` });
       if (!c?.ok) return NextResponse.json({ error: c?.error || 'release_failed' }, { status: 500 });
       const updated = await updateSell(sell.id, { released: { at: Date.now(), amount, by } }, by);
-      await autoReply({ steamid: sell.steamid, name: sell.name }, SELL_STATUS_TEXT.released(sell.id));
+      await autoReply({ steamid: sell.steamid, name: sell.name }, SELL_STATUS_TEXT.released(sell.id), 'status');
       return NextResponse.json({ ok: true, sell: updated });
     }
 
@@ -69,7 +69,7 @@ export async function PATCH(req) {
 
     const updated = await updateSell(sell.id, patch, by);
     const note_ = status === 'paid' && patch.credited ? SELL_STATUS_TEXT.frozen : SELL_STATUS_TEXT[status];
-    if (note_ && status !== sell.status) await autoReply({ steamid: sell.steamid, name: sell.name }, note_(sell.id));
+    if (note_ && status !== sell.status) await autoReply({ steamid: sell.steamid, name: sell.name }, note_(sell.id), 'status');
     return NextResponse.json({ ok: true, sell: updated });
   } catch (e) {
     return NextResponse.json({ error: 'failed' }, { status: 500 });

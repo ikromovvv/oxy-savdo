@@ -79,7 +79,7 @@ export async function PATCH(req, { params }) {
     if (before) await refundWalletOrder(before).catch((e) => console.error('[admin] refund:', e?.message));
     // mijozga chatda xabar: yuborildi / yakunlandi / bekor qilindi
     const sid = result.order?.steam?.steamid;
-    if (sid && STATUS_TEXT[body.status]) await autoReply({ steamid: String(sid) }, STATUS_TEXT[body.status](result.order.ref));
+    if (sid && STATUS_TEXT[body.status]) await autoReply({ steamid: String(sid) }, STATUS_TEXT[body.status](result.order.ref), 'status');
     return NextResponse.json({ order: result.order });
   } catch (e) {
     console.error('[api/admin/orders/[id] PATCH]', e.message);

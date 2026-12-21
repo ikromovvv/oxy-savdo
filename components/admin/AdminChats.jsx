@@ -5,6 +5,7 @@ import { Icon, Svg } from './ui';
 import OrderSkins from './OrderSkins';
 import SellThumbs from './SellThumbs';
 import OrderActions from './OrderActions';
+import AdminAutoReply from './AdminAutoReply';
 import { dayLabel, newDay } from '@/lib/chatDays';
 
 const timeOf = (ts) => {
@@ -37,6 +38,7 @@ export default function AdminChats({ onGo }) {
   const [query, setQuery] = useState('');
   const [onlyWaiting, setOnlyWaiting] = useState(false);
   const [quick, setQuick] = useState([]); // tayyor javoblar
+  const [autoOpen, setAutoOpen] = useState(false); // avto javoblar oynasi
   const [skinsRef, setSkinsRef] = useState(null); // katalog oynasi ochilgan buyurtma
   const closeSkins = useCallback(() => setSkinsRef(null), []);
   const lastAt = useRef(0);
@@ -81,12 +83,15 @@ export default function AdminChats({ onGo }) {
     }
   }, []);
 
-  useEffect(() => {
+  const loadQuick = useCallback(() => {
     fetch('/api/admin/autoreply', { cache: 'no-store' })
       .then((r) => r.json())
       .then((d) => setQuick(d.settings?.rules || []))
       .catch(() => {});
   }, []);
+  useEffect(() => {
+    loadQuick();
+  }, [loadQuick]);
 
   useEffect(() => {
     loadThreads();
@@ -163,8 +168,16 @@ export default function AdminChats({ onGo }) {
   const shown = (threads || []).filter((t) => (!onlyWaiting || waiting(t)) && (!q || `${t.name} ${t.steamid} ${t.last}`.toLowerCase().includes(q)));
 
   return (
-    <div className="grid h-[calc(100dvh-5.5rem)] min-h-[360px] md:h-[calc(100dvh-8.5rem)] grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-line md:grid-cols-[300px_minmax(0,1fr)]">
+    <div className="grid h-[calc(100dvh-5.5rem)] min-h-[360px] grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-line md:grid-cols-[340px_minmax(0,1fr)]">
       {skinsRef && <OrderSkins orderRef={skinsRef} onClose={closeSkins} />}
+      {autoOpen && (
+        <div className="fixed inset-0 z-[60] flex justify-center bg-black/70 p-3 sm:p-6">
+          <div className="admin-scroll relative w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-ink p-4 sm:p-6">
+            <button type="button" onClick={() => setAutoOpen(false)} aria-label="Yopish" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-lg border border-line text-white/80 hover:text-white">✕</button>
+            <AdminAutoReply onSaved={loadQuick} />
+          </div>
+        </div>
+      )}
 
       {/* suhbatlar ro'yxati */}
       <div className={`flex min-h-0 flex-col border-line md:border-r ${active ? 'hidden md:flex' : 'flex'}`}>
@@ -181,6 +194,9 @@ export default function AdminChats({ onGo }) {
             </button>
             <button type="button" onClick={() => setOnlyWaiting(true)} className={`rounded-full px-2.5 py-1 ${onlyWaiting ? 'bg-amber-400 text-ink' : 'bg-white/10 text-muted'}`}>
               Javob kutmoqda ({waitingCount})
+            </button>
+            <button type="button" onClick={() => setAutoOpen(true)} className="ml-auto rounded-full border border-line px-2.5 py-1 text-white/80 hover:bg-white/10">
+              ⚡ Avto javob
             </button>
           </div>
         </div>
@@ -283,7 +299,7 @@ export default function AdminChats({ onGo }) {
                         </a>
                       )}
                       {m.text && <div className="whitespace-pre-wrap break-words">{m.text}</div>}
-                      <div className={`mt-0.5 text-[10px] ${m.from === 'admin' ? 'text-ink/50' : 'text-white/45'}`}>{m.kind === 'auto' ? 'avto · ' : ''}{timeOf(m.at)}</div>
+                      <div className={`mt-0.5 text-[10px] ${m.from === 'admin' ? 'text-ink/50' : 'text-white/45'}`}>{m.kind === 'auto' || m.kind === 'status' ? 'avto · ' : ''}{timeOf(m.at)}</div>
                     </div>
                   </div>
                 )}
@@ -293,15 +309,16 @@ export default function AdminChats({ onGo }) {
             </div>
 
             {err && <p className="px-4 pb-1 text-xs text-rose-400">{err}</p>}
-            {quick.length > 0 && (
               <div className="flex flex-none gap-1.5 overflow-x-auto border-t border-line px-3 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {quick.map((r) => (
                   <button key={r.id} type="button" title={r.text} onClick={() => setText(r.text)} className="max-w-[220px] flex-none truncate rounded-full border border-line px-3 py-1 text-xs text-white/80 hover:bg-white/10">
                     {r.text}
                   </button>
                 ))}
+                <button type="button" onClick={() => setAutoOpen(true)} className="flex-none rounded-full border border-dashed border-line px-3 py-1 text-xs text-muted hover:text-white">
+                  + Javob qo'shish
+                </button>
               </div>
-            )}
             <form
               onSubmit={(e) => {
                 e.preventDefault();

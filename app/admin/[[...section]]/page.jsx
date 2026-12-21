@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Icon, Svg, inputCls } from '@/components/admin/ui';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 import AdminProducts from '@/components/admin/AdminProducts';
@@ -13,7 +14,6 @@ import AdminSells from '@/components/admin/AdminSells';
 import AdminChats from '@/components/admin/AdminChats';
 import AdminContent from '@/components/admin/AdminContent';
 import AdminReviews from '@/components/admin/AdminReviews';
-import AdminAutoReply from '@/components/admin/AdminAutoReply';
 import AdminReset from '@/components/admin/AdminReset';
 import { ToastHost } from '@/components/admin/Toast';
 
@@ -25,7 +25,6 @@ const NAV = [
   { key: 'products', label: 'Mahsulotlar', icon: Icon.box },
   { key: 'content', label: 'Kontent', icon: Icon.grid },
   { key: 'reviews', label: 'Sharhlar', icon: Icon.star },
-  { key: 'autoreply', label: 'Avto javoblar', icon: Icon.star },
   { key: 'reset', label: 'Tozalash', icon: Icon.star },
   { key: 'cs2shop', label: 'cs2shop', icon: Icon.wallet, provider: 'cs2shop' },
   { key: 'lis', label: 'LIS-SKINS', icon: Icon.wallet, provider: 'lis' },
@@ -41,6 +40,11 @@ const STAT_NAV = [
   { key: 'stat_users', label: 'Foydalanuvchilar', icon: Icon.wallet, stat: true },
 ];
 
+// har bo'limning o'z manzili: /admin/<slug> (ro'yxatda yo'qlari kalit nomi bilan)
+const SLUGS = { chats: 'chat', stat_overview: 'statistics', stat_tg: 'telegram-skins', stat_sales: 'sales', stat_traffic: 'visitors', stat_users: 'users' };
+const slugOf = (key) => SLUGS[key] || key;
+const keyOf = (slug) => Object.keys(SLUGS).find((k) => SLUGS[k] === slug) || slug;
+
 function Sidebar({ view, setView, onLogout, onNav, nav = NAV, adminName, unread = 0, newSells = 0 }) {
   return (
     <div className="flex h-full flex-col">
@@ -49,11 +53,17 @@ function Sidebar({ view, setView, onLogout, onNav, nav = NAV, adminName, unread 
         <span className="text-xs font-semibold tracking-[0.28em] text-muted">OXY / ADMIN</span>
       </div>
 
-      <nav className="flex-1 space-y-1 p-3">
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
         {nav.map((n) => (
-          <button
+          <a
             key={n.key}
-            onClick={() => { setView(n.key); onNav?.(); }}
+            href={`/admin/${slugOf(n.key)}`}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey) return; // yangi oynada ochish
+              e.preventDefault();
+              setView(n.key);
+              onNav?.();
+            }}
             className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
               view === n.key ? 'bg-white text-ink' : 'text-white/75 hover:bg-white/5 hover:text-white'
             }`}
@@ -66,7 +76,7 @@ function Sidebar({ view, setView, onLogout, onNav, nav = NAV, adminName, unread 
             {n.key === 'sells' && newSells > 0 && (
               <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[11px] font-bold text-ink">{newSells}</span>
             )}
-          </button>
+          </a>
         ))}
       </nav>
 
@@ -98,7 +108,12 @@ export default function AdminPage() {
   const [loginErr, setLoginErr] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
-  const [view, setView] = useState('dashboard');
+  const slug = (usePathname() || '').split('/')[2] || '';
+  // pushState: sahifa qayta yuklanmaydi, orqaga/oldinga tugmalari ishlaydi
+  const setView = (key) => {
+    window.history.pushState(null, '', `/admin/${slugOf(key)}`);
+    window.scrollTo(0, 0);
+  };
   const [drawer, setDrawer] = useState(false);
   const [toast, setToast] = useState('');
   const [unread, setUnread] = useState(0); // chatda o'qilmagan xabarlar
@@ -119,7 +134,6 @@ export default function AdminPage() {
         setProvider(d.provider || '');
         setAdminName(d.name || '');
         setRole(d.role || 'admin');
-        if (d.role === 'stats') setView('stat_overview');
         setConfigured(d.configured !== false);
       })
       .catch(() => {})
@@ -199,7 +213,6 @@ export default function AdminPage() {
           .then((m) => {
             setProvider(m.provider || '');
             setRole(m.role || 'admin');
-            setView(m.role === 'stats' ? 'stat_overview' : 'dashboard');
           })
           .catch(() => {});
         setAuthed(true);
@@ -280,7 +293,11 @@ export default function AdminPage() {
 
   // Yetkazib beruvchi bo'limi faqat faol provayderga (FULFILL_PROVIDER) ko'rinadi
   const nav = role === 'stats' ? STAT_NAV : [...NAV.filter((n) => !n.provider || n.provider === provider), ...STAT_NAV];
+  // manzildagi bo'lim; yo'q yoki ruxsat berilmagan bo'lsa — bosh sahifa
+  const wanted = keyOf(slug);
+  const view = nav.some((n) => n.key === wanted) || (role !== 'stats' && ['orders', 'failed'].includes(wanted)) ? wanted : role === 'stats' ? 'stat_overview' : 'dashboard';
   const active = nav.find((n) => n.key === view);
+  const wide = view === 'cs2shop' || view === 'lis' || view === 'chats';
 
   // ——— shell ———
   return (
@@ -315,8 +332,8 @@ export default function AdminPage() {
           <h1 className="text-base font-bold tracking-tight">{active?.label}</h1>
         </header>
 
-        <main className={`flex-1 p-4 md:p-8 ${view === 'cs2shop' || view === 'lis' ? 'admin-scroll lg:min-h-0 lg:overflow-y-auto' : ''}`}>
-          <div className={`mx-auto ${view === 'cs2shop' || view === 'lis' ? 'max-w-none lg:h-full' : 'max-w-5xl'}`}>
+        <main className={`flex-1 p-4 ${view === 'chats' ? '' : 'md:p-8'} ${view === 'cs2shop' || view === 'lis' ? 'admin-scroll lg:min-h-0 lg:overflow-y-auto' : ''}`}>
+          <div className={`mx-auto ${wide ? 'max-w-none lg:h-full' : 'max-w-5xl'}`}>
             {view === 'dashboard' && <AdminDashboard onGo={setView} provider={provider} />}
             {view === 'products' && <AdminProducts onToast={flash} />}
             {view === 'orders' && <AdminOrders />}
@@ -328,7 +345,6 @@ export default function AdminPage() {
             {view === 'chats' && <AdminChats onGo={setView} />}
             {view === 'content' && <AdminContent />}
             {view === 'reviews' && <AdminReviews />}
-            {view === 'autoreply' && <AdminAutoReply />}
             {view === 'reset' && <AdminReset />}
           </div>
         </main>
