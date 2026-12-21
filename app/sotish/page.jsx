@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@/components/StoreProvider';
 import SteamLoginGate from '@/components/SteamLoginGate';
 import Select from '@/components/Select';
+import { useBotInfo } from '@/components/BotInfo';
 
 const EXTERIOR_SHORT = {
   'Factory New': 'FN',
@@ -19,6 +20,7 @@ const EXTERIOR_SHORT = {
 
 export default function SotishPage() {
   const { t, user, userLoading } = useStore();
+  const adminTrade = useBotInfo()?.tradeUrl;
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -113,6 +115,9 @@ export default function SotishPage() {
   async function submit(e) {
     e.preventDefault();
     setStep('sending');
+    // Steam oynasi bosish paytidayoq ochiladi (javobdan keyin ochilsa brauzer bloklaydi)
+    const steam = adminTrade ? window.open('', '_blank') : null;
+    if (steam) steam.opener = null;
     try {
       const res = await fetch('/api/sell', {
         method: 'POST',
@@ -126,11 +131,13 @@ export default function SotishPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'failed');
       setStep('ok');
+      if (steam) steam.location.replace(adminTrade);
       try {
         saveDeal({ type: 'sell', id: data.id, ref: data.id, total: Math.round(total * rate), at: Date.now(), steamid: user?.steamid, items: selectedItems.map((i) => ({ name: i.name, price: Math.round(offer(i) * rate), image: i.icon })) });
         window.location.assign('/savdo');
       } catch {}
     } catch (e2) {
+      steam?.close();
       setDup(e2.message === 'already_submitted');
       setStep('err');
     }
@@ -374,6 +381,7 @@ export default function SotishPage() {
             >
               {step === 'sending' ? t('sell_sending') : t('sell_submit')}
             </button>
+            {adminTrade && <p className="text-[11px] leading-relaxed text-muted">Bosishingiz bilan Steam yangi oynada ochiladi — tanlagan skin(lar)ni qo'shib yuboring.</p>}
           </form>
         </aside>
       </div>
