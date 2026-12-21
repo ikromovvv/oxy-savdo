@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import DealThumb from '../DealThumb';
 import { ask } from '@/lib/dialog';
+import LisSendModal from './LisSendModal';
 
 const LABEL = { new: 'Yangi', pending: "To'lov kutilmoqda", paid: "To'landi", fulfilling: 'Yuborilmoqda', sent: 'Yuborildi', done: 'Yakunlandi', cancelled: 'Bekor qilindi', refunded: 'Qaytarildi' };
 const NEXT = { new: ['paid', 'cancelled'], pending: ['paid', 'cancelled'], paid: ['sent', 'cancelled'], fulfilling: ['sent', 'cancelled'], sent: ['done'] };
@@ -13,6 +14,7 @@ export default function OrderActions({ orderRef }) {
   const [order, setOrder] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [sending, setSending] = useState(false); // LIS oynasi
 
   const load = useCallback(
     () =>
@@ -37,6 +39,7 @@ export default function OrderActions({ orderRef }) {
   }
 
   if (!order) return null;
+  const hasSkins = (order.items || []).some((i) => i.kind === 'skin');
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
       <div className="flex w-full flex-wrap gap-1.5">
@@ -44,10 +47,21 @@ export default function OrderActions({ orderRef }) {
       </div>
       <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold">{LABEL[order.status] || order.status}</span>
       {(NEXT[order.status] || []).map((s) => (
-        <button key={s} type="button" disabled={busy} onClick={() => set(s)} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50 ${s === 'cancelled' ? 'border border-rose-500/50 text-rose-300' : 'bg-white text-ink'}`}>
+        <button key={s} type="button" disabled={busy} onClick={() => (s === 'sent' && hasSkins ? setSending(true) : set(s))} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50 ${s === 'cancelled' ? 'border border-rose-500/50 text-rose-300' : 'bg-white text-ink'}`}>
           {ACTION[s]}
         </button>
       ))}
+      {order.status === 'sent' && order.fulfillment?.provider === 'lis' && (
+        <button type="button" onClick={() => setSending(true)} className="rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold">LIS holati</button>
+      )}
+      {sending && (
+        <LisSendModal
+          orderId={order.id}
+          onClose={() => setSending(false)}
+          onSent={load}
+          onManual={['paid', 'fulfilling'].includes(order.status) ? () => { setSending(false); set('sent'); } : null}
+        />
+      )}
       {err && <span className="text-[11px] text-rose-400">{err}</span>}
     </div>
   );
