@@ -7,6 +7,7 @@ import { useStore } from './StoreProvider';
 import { dayLabel, newDay } from '@/lib/chatDays';
 import DealThumb from './DealThumb';
 import { ask } from '@/lib/dialog';
+import CopyText from '@/components/CopyText';
 
 const QUICK = ['Skin sotmoqchiman', "Balans to'ldirmoqchiman", 'Buyurtma haqida savol'];
 // Buyurtma xabaridagi "• Nomi × 1 — narx" qatorlari: nomi bosilsa skin sahifasiga o'tadi
@@ -279,7 +280,7 @@ export default function ChatWidget({ embedded = false }) {
                   {newDay(messages, i) && <div className="py-1 text-center"><span className="rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/70">{dayLabel(m.at)}</span></div>}
                   {m.from === 'system' ? (
                     <div className="chat-msg-in rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100">
-                      {m.kind === 'order' ? <OrderText m={m} onGo={() => setOpen(false)} /> : <div className="whitespace-pre-line">{m.text}</div>}
+                      {m.kind === 'order' ? <OrderText m={m} onGo={() => setOpen(false)} /> : <div className="whitespace-pre-line"><CopyText text={m.text} /></div>}
                       {m.kind === 'sell' && m.items?.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {m.items.slice(0, 12).map((it, j) => <DealThumb key={j} src={it.image} className="h-12 w-16" />)}
@@ -297,13 +298,13 @@ export default function ChatWidget({ embedded = false }) {
                       {m.from === 'user' && (
                         <button type="button" onClick={() => remove(m.id)} aria-label="Xabarni o'chirish" className="grid h-7 w-7 flex-none place-items-center rounded-full text-xs text-muted opacity-60 hover:bg-white/5 hover:text-rose-400 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100">✕</button>
                       )}
-                      <div className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.from === 'user' ? 'rounded-br-md bg-white text-ink' : 'rounded-bl-md bg-white/10 text-white'}`}>
+                      <div className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.from === 'user' ? 'bubble-light rounded-br-md bg-white text-ink' : 'rounded-bl-md bg-white/10 text-white'}`}>
                         {m.img && (
                           <a href={`/api/chat/img/${m.img}`} target="_blank" rel="noreferrer" className="mb-1 block">
                             <img src={`/api/chat/img/${m.img}`} alt="Rasm" loading="lazy" className="max-h-56 w-full rounded-xl object-cover" />
                           </a>
                         )}
-                        {m.text && <div className="whitespace-pre-wrap break-words">{m.text}</div>}
+                        {m.text && <div className="whitespace-pre-wrap break-words"><CopyText text={m.text} /></div>}
                         <div className={`mt-0.5 text-[10px] ${m.from === 'user' ? 'text-ink/50' : 'text-white/45'}`}>{timeOf(m.at)}</div>
                       </div>
                     </div>

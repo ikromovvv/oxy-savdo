@@ -8,6 +8,7 @@ import OrderActions from './OrderActions';
 import AdminAutoReply from './AdminAutoReply';
 import { dayLabel, newDay } from '@/lib/chatDays';
 import { ask } from '@/lib/dialog';
+import CopyText from '@/components/CopyText';
 
 const timeOf = (ts) => {
   try {
@@ -305,7 +306,7 @@ export default function AdminChats({ onGo }) {
                       </>
                     ) : (
                       <>
-                        <div className="whitespace-pre-line">{m.text}</div>
+                        <div className="whitespace-pre-line"><CopyText text={m.text} /></div>
                         {m.kind === 'sell' && m.ref && <SellThumbs sellId={m.ref} />}
                       </>
                     )}
@@ -319,13 +320,13 @@ export default function AdminChats({ onGo }) {
                 ) : (
                   <div className={`group flex items-center gap-1.5 ${m.from === 'admin' ? 'justify-end' : 'justify-start'}`}>
                     <button type="button" onClick={() => remove(m.id)} aria-label="Xabarni o'chirish" className={`grid h-7 w-7 flex-none place-items-center rounded-full text-xs text-muted opacity-60 hover:text-rose-400 sm:opacity-0 sm:group-hover:opacity-100 ${m.from === 'admin' ? '' : 'order-last'}`}>✕</button>
-                    <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.from === 'admin' ? 'rounded-br-md bg-white text-ink' : 'rounded-bl-md bg-white/10'}`}>
+                    <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${m.from === 'admin' ? 'bubble-light rounded-br-md bg-white text-ink' : 'rounded-bl-md bg-white/10'}`}>
                       {m.img && (
                         <a href={`/api/chat/img/${m.img}`} target="_blank" rel="noreferrer" className="mb-1 block">
                           <img src={`/api/chat/img/${m.img}`} alt="Rasm" loading="lazy" className="max-h-64 w-full rounded-xl object-cover" />
                         </a>
                       )}
-                      {m.text && <div className="whitespace-pre-wrap break-words">{m.text}</div>}
+                      {m.text && <div className="whitespace-pre-wrap break-words"><CopyText text={m.text} /></div>}
                       <div className={`mt-0.5 text-[10px] ${m.from === 'admin' ? 'text-ink/50' : 'text-white/45'}`}>{m.kind === 'auto' || m.kind === 'status' ? 'avto · ' : ''}{timeOf(m.at)}</div>
                     </div>
                   </div>
