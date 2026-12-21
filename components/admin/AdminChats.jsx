@@ -112,7 +112,7 @@ export default function AdminChats({ onGo }) {
   const stick = useRef(true);
   useEffect(() => {
     stick.current = true;
-  }, [active]);
+  }, [active, autoOpen]);
   useEffect(() => {
     if (stick.current) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [messages]);
@@ -151,7 +151,7 @@ export default function AdminChats({ onGo }) {
   }
 
   const cur = (threads || []).find((t) => t.steamid === active);
-  const opened = Boolean(cur);
+  const opened = Boolean(cur) && !autoOpen;
   const bodyRef = useRef(null);
   useEffect(() => {
     if (!opened || !bodyRef.current) return undefined;
@@ -170,17 +170,8 @@ export default function AdminChats({ onGo }) {
   return (
     <div className="grid h-[calc(100dvh-5.5rem)] min-h-[360px] grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-line md:grid-cols-[340px_minmax(0,1fr)]">
       {skinsRef && <OrderSkins orderRef={skinsRef} onClose={closeSkins} />}
-      {autoOpen && (
-        <div className="fixed inset-0 z-[60] flex justify-center bg-black/70 p-3 sm:p-6">
-          <div className="admin-scroll relative w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-ink p-4 sm:p-6">
-            <button type="button" onClick={() => setAutoOpen(false)} aria-label="Yopish" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-lg border border-line text-white/80 hover:text-white">✕</button>
-            <AdminAutoReply onSaved={loadQuick} />
-          </div>
-        </div>
-      )}
-
       {/* suhbatlar ro'yxati */}
-      <div className={`flex min-h-0 flex-col border-line md:border-r ${active ? 'hidden md:flex' : 'flex'}`}>
+      <div className={`flex min-h-0 flex-col border-line md:border-r ${active || autoOpen ? 'hidden md:flex' : 'flex'}`}>
         <div className="space-y-2 border-b border-line p-3">
           <input
             value={query}
@@ -206,7 +197,10 @@ export default function AdminChats({ onGo }) {
           {shown.map((t) => (
             <button
               key={t.steamid}
-              onClick={() => setActive(t.steamid)}
+              onClick={() => {
+                setAutoOpen(false);
+                setActive(t.steamid);
+              }}
               className={`flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left transition hover:bg-white/[0.04] ${active === t.steamid ? 'bg-white/[0.07]' : ''}`}
             >
               <Avatar t={t} />
@@ -229,8 +223,18 @@ export default function AdminChats({ onGo }) {
       </div>
 
       {/* suhbat */}
-      <div className={`min-h-0 flex-col ${active ? 'flex' : 'hidden md:flex'}`}>
-        {!cur ? (
+      <div className={`min-h-0 flex-col ${active || autoOpen ? 'flex' : 'hidden md:flex'}`}>
+        {autoOpen ? (
+          <>
+            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+              <span className="text-sm font-semibold">Avto javoblar</span>
+              <button type="button" onClick={() => setAutoOpen(false)} aria-label="Yopish" className="grid h-9 w-9 place-items-center rounded-lg border border-line text-white/80 hover:text-white">✕</button>
+            </div>
+            <div className="admin-scroll min-h-0 flex-1 overflow-y-auto p-4">
+              <AdminAutoReply onSaved={loadQuick} />
+            </div>
+          </>
+        ) : !cur ? (
           <div className="grid flex-1 place-items-center p-6 text-sm text-muted">Suhbatni tanlang</div>
         ) : (
           <>

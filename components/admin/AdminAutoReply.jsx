@@ -40,8 +40,7 @@ export default function AdminAutoReply({ onSaved }) {
   }
 
   return (
-    <div className="max-w-2xl space-y-4">
-      <h2 className="text-lg font-semibold">Avto javoblar</h2>
+    <div className="mx-auto max-w-2xl space-y-4">
 
       {FIXED.map(([k, title, hint]) => (
         <div key={k} className="card space-y-2 p-4">
