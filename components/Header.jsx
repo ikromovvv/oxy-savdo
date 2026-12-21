@@ -270,9 +270,9 @@ function LangMenu({ lang, setLang }) {
 }
 
 const FROZEN_TXT = {
-  uz: { title: 'Muzlatilgan balans', body: "Bu balansdagi pul savdoyingiz tugagandan so'ng haqiqiy savdo balansiga o'tadi.", ready: 'Tayyor balans' },
+  uz: { title: 'Muzlatilgan balans', body: "Skin sotishdan tushgan pul. Admin tekshiruvdan keyin uni haqiqiy savdo balansiga o'tkazadi.", ready: 'Tayyor balans' },
   ru: { title: 'Замороженный баланс', body: 'Эти деньги после завершения вашей сделки перейдут на основной торговый баланс.', ready: 'Доступный баланс' },
-  en: { title: 'Frozen balance', body: 'This money moves to your real trading balance once your trade is completed.', ready: 'Available balance' },
+  en: { title: 'Frozen balance', body: 'Money from skin sales. The admin moves it to your real trading balance after a check.', ready: 'Available balance' },
 };
 
 // Muzlatilgan balans (skin sotishdan tushgan pul): ustiga bosilsa tushuntirish chiqadi

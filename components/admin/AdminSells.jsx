@@ -160,7 +160,7 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
   const accent = STATUS[s.status]?.dot || 'bg-amber-400';
 
   const act = async (status, credit = false) => {
-    if (credit && !(await ask(`${formatPrice(s.sumUzs)} foydalanuvchi MUZLATILGAN balansiga tushirilsinmi?\nSkin haqiqatan qabul qilinganini tekshirdingizmi? Savdo tugagach "Muzdan chiqarish" bosasiz.`, { ok: 'Tushirish' }))) return;
+    if (credit && !(await ask(`${formatPrice(s.sumUzs)} foydalanuvchi MUZLATILGAN balansiga tushirilsinmi?\nSkin haqiqatan qabul qilinganini tekshirdingizmi? Keyinroq "Muzdan chiqarish" bosasiz.`, { ok: 'Tushirish' }))) return;
     if (status === 'rejected' && !(await ask('Ariza rad etilsinmi?', { ok: 'Rad etish', danger: true }))) return;
     onUpdate(s.id, status, credit);
   };
@@ -259,14 +259,14 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
               <button
                 disabled={busy}
                 onClick={async () => {
-                  if (!(await ask(`${formatPrice(s.credited.amount)} muzlatilgan balansdan haqiqiy balansga o'tkazilsinmi?\nSavdo to'liq tugaganini tekshirdingizmi?`, { ok: "O'tkazish" }))) return;
+                  if (!(await ask(`${formatPrice(s.credited.amount)} muzlatilgan balansdan haqiqiy balansga o'tkazilsinmi?\nSteam savdosi bekor qilinmaganini tekshirdingizmi?`, { ok: "O'tkazish" }))) return;
                   onUpdate(s.id, s.status, false, 'release');
                 }}
                 className="btn-primary text-sm disabled:opacity-50"
               >
                 Muzdan chiqarish ({formatPrice(s.credited.amount)})
               </button>
-              <span className="text-xs text-muted">Foydalanuvchi muzlatilgan summani savdo tugagach haqiqiy balansda ko'radi.</span>
+              <span className="text-xs text-muted">Savdo yakunlangan. Pul ishlatilishi uchun muzdan chiqaring.</span>
             </div>
           )}
 

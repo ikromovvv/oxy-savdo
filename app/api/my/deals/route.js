@@ -46,7 +46,8 @@ export async function GET(req) {
         }))
     );
     const mine = sells
-      .filter((s) => s.steamid === String(steamid) && (['new', 'accepted'].includes(s.status) || (s.credited?.frozen && !s.released && s.status !== 'rejected')))
+      // muzlatilgan balansga tushgani — tugagan savdo, faollar ro'yxatida turmaydi
+      .filter((s) => s.steamid === String(steamid) && ['new', 'accepted'].includes(s.status))
       .slice(0, 5)
       .map(sellDeal);
     return NextResponse.json({ deals: [...buys, ...mine].sort((a, b) => b.at - a.at) });

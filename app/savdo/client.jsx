@@ -75,7 +75,7 @@ export default function DealClient() {
               : expired ? "10 daqiqada tasdiqlanmagani uchun savdo bekor bo'ldi. Pul o'tkazgan bo'lsangiz, admin chatga yozing."
               : cancelled ? 'Savdo bekor qilindi. Savol bo\'lsa, admin chatga yozing.'
               : sell && status === 'accepted' ? "Skiningiz qabul qilindi. Admin to'lovni o'tkazadi."
-              : sell && status === 'frozen' ? "Pul muzlatilgan balansingizda. Savdo tugagach haqiqiy balansga o'tadi."
+              : sell && status === 'frozen' ? "Savdo yakunlandi. Pul muzlatilgan balansingizda — admin uni keyinroq haqiqiy balansga o'tkazadi."
               : sell && status === 'done' ? "To'lov o'tkazildi. Ishonchingiz uchun rahmat!"
               : <>{sell ? 'Arizangiz adminga yuborildi.' : 'Buyurtmangiz adminga yuborildi.'} Ishonchingiz uchun rahmat!{' '}
             {sell ? "Admin Steam'da sizga taklif yuboradi. Faqat pastdagi skin(lar) so'ralganini tekshirib qabul qiling." : "To'lov tartibini admin chatda yozadi — boshqa odamga pul o'tkazmang."}</>}
