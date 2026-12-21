@@ -14,6 +14,7 @@ export default function LisSendModal({ orderId, onClose, onManual, onSent }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
+  const [link, setLink] = useState(null); // null — tahrirlanmayapti
 
   const load = useCallback(
     () =>
@@ -53,6 +54,23 @@ export default function LisSendModal({ orderId, onClose, onManual, onSent }) {
     setBusy(false);
   }
 
+  async function saveLink() {
+    setBusy(true);
+    setErr('');
+    const r = await fetch(`/api/admin/orders/${orderId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tradeUrl: link }),
+    }).catch(() => null);
+    const d = await r?.json().catch(() => null);
+    if (r?.ok) {
+      setLink(null);
+      await load();
+      onSent?.();
+    } else setErr(d?.error || "Saqlab bo'lmadi");
+    setBusy(false);
+  }
+
   async function copyLink() {
     await navigator.clipboard?.writeText(data.tradeUrl).catch(() => {});
     setCopied(true);
@@ -73,14 +91,24 @@ export default function LisSendModal({ orderId, onClose, onManual, onSent }) {
           <div className="mt-4 space-y-3 text-sm">
             <div>
               <div className="label mb-1">Xaridorning trade-linki</div>
-              {data.tradeUrl ? (
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-                  {/* to'liq ko'rinsin — qatorga sig'masa pastga o'tadi */}
-                  <div className="min-w-0 flex-1 select-all break-all rounded-xl border border-line bg-white/5 px-3 py-2.5 text-sm leading-relaxed">{data.tradeUrl}</div>
-                  <button type="button" onClick={copyLink} className="btn-ghost flex-none text-sm">{copied ? 'Nusxalandi ✓' : 'Nusxalash'}</button>
-                </div>
+              {link === null && data.tradeUrl ? (
+                <>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+                    {/* to'liq ko'rinsin — qatorga sig'masa pastga o'tadi */}
+                    <div className="min-w-0 flex-1 select-all break-all rounded-xl border border-line bg-white/5 px-3 py-2.5 text-sm leading-relaxed">{data.tradeUrl}</div>
+                    <button type="button" onClick={copyLink} className="btn-ghost flex-none text-sm">{copied ? 'Nusxalandi ✓' : 'Nusxalash'}</button>
+                  </div>
+                  <button type="button" onClick={() => setLink('')} disabled={busy} className="mt-1.5 text-xs text-muted underline hover:text-white">Linkni almashtirish</button>
+                </>
               ) : (
-                <p className="text-rose-300">Trade-link yo'q — mijozdan chatda so'rang.</p>
+                <div className="space-y-2">
+                  {!data.tradeUrl && <p className="text-rose-300">Trade-link yo'q — mijozdan chatda so'rang.</p>}
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input value={link || ''} onChange={(e) => setLink(e.target.value)} placeholder="https://steamcommunity.com/tradeoffer/new/?partner=…" aria-label="Yangi trade-link" className="min-w-0 flex-1 rounded-xl border border-line bg-white/5 px-3 py-2.5 text-base outline-none sm:text-sm" />
+                    <button type="button" onClick={saveLink} disabled={busy || !link?.trim()} className="btn-ghost flex-none text-sm disabled:opacity-40">Saqlash</button>
+                    {data.tradeUrl && <button type="button" onClick={() => setLink(null)} disabled={busy} className="btn-ghost flex-none text-sm">Bekor</button>}
+                  </div>
+                </div>
               )}
             </div>
 

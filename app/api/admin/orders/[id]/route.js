@@ -5,6 +5,7 @@ import { fulfillOrder, pollFulfillment } from '@/lib/fulfillment';
 import { settlePaidOrder, refundWalletOrder } from '@/lib/settle';
 import { withImages } from '@/lib/orderImages';
 import { autoReply, STATUS_TEXT } from '@/lib/autoReply';
+import { parseTradeUrl } from '@/lib/steamTrade';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30; // yetkazish (waitUntil) javobdan keyin ham tugashi uchun
@@ -47,6 +48,15 @@ export async function PATCH(req, { params }) {
       const r = await pollFulfillment(params.id);
       const order = await getOrder(params.id);
       return NextResponse.json({ order, result: r });
+    }
+
+    // xaridor yangi trade-link bersa admin shu yerda almashtiradi
+    if (body.tradeUrl !== undefined) {
+      const trade = parseTradeUrl(body.tradeUrl);
+      if (!trade) return NextResponse.json({ error: "Trade-link noto'g'ri. To'liq linkni qo'ying." }, { status: 400 });
+      const r = await updateOrder(params.id, { tradeUrl: trade.url, note: 'Trade-link yangilandi', by: 'admin' });
+      if (r.error) return NextResponse.json({ error: r.error }, { status: 404 });
+      return NextResponse.json({ order: r.order });
     }
 
     // Admin "To'landi" bossa — to'lov ham "paid" deb qayd etiladi (balans to'ldirish
