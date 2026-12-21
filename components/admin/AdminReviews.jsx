@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ask } from '@/lib/dialog';
 
 export default function AdminReviews() {
   const [list, setList] = useState(null);
@@ -29,7 +30,7 @@ export default function AdminReviews() {
           <p className="mt-2 break-words text-sm text-white/80">{r.text}</p>
           <div className="mt-3 flex gap-2">
             <button onClick={() => load({ id: r.id, action: r.approved ? 'hide' : 'approve' })} className="btn-primary text-xs">{r.approved ? 'Yashirish' : 'Tasdiqlash'}</button>
-            <button onClick={() => window.confirm("Sharh butunlay o'chirilsinmi?") && load({ id: r.id, action: 'delete' })} className="btn-ghost text-xs">O'chirish</button>
+            <button onClick={async () => (await ask("Sharh butunlay o'chirilsinmi?", { ok: "O'chirish", danger: true })) && load({ id: r.id, action: 'delete' })} className="btn-ghost text-xs">O'chirish</button>
           </div>
         </div>
       ))}

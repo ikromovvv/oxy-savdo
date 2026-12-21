@@ -7,6 +7,7 @@ import SellThumbs from './SellThumbs';
 import OrderActions from './OrderActions';
 import AdminAutoReply from './AdminAutoReply';
 import { dayLabel, newDay } from '@/lib/chatDays';
+import { ask } from '@/lib/dialog';
 
 const timeOf = (ts) => {
   try {
@@ -165,7 +166,7 @@ export default function AdminChats({ onGo }) {
   }
 
   async function remove(id) {
-    if (!window.confirm("Xabar butunlay o'chirilsinmi?")) return;
+    if (!(await ask("Xabar butunlay o'chirilsinmi?", { ok: "O'chirish", danger: true }))) return;
     const r = await fetch(`/api/admin/chats?steamid=${active}&id=${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => null);
     if (!r?.ok) return setErr("O'chirib bo'lmadi");
     setMessages((prev) => prev.filter((m) => m.id !== id));

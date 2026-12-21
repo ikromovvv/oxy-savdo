@@ -14,6 +14,7 @@ import PromoAd from '@/components/PromoAd';
 import DealDock from '@/components/DealDock';
 import UpdateNotice from '@/components/UpdateNotice';
 import { organizationLd, websiteLd } from '@/lib/seo';
+import DialogHost from '@/components/DialogHost';
 
 const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || 'https://oxy-savdo.vercel.app'
@@ -97,6 +98,7 @@ export default function RootLayout({ children }) {
           <PromoAd />
           <DealDock />
           <UpdateNotice />
+          <DialogHost />
         </StoreProvider>
       </body>
     </html>

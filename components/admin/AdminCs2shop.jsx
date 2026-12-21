@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Icon, Svg, inputCls } from './ui';
 import { ArrowLeft, ArrowRight } from '@/components/icons';
+import { ask } from '@/lib/dialog';
 
 const usd = (n) => {
   const v = Number(n || 0);
@@ -433,7 +434,7 @@ function Tools({ onChanged }) {
 
   async function testBuy() {
     if (!tradeUrl.trim()) return setTest({ error: 'Trade URL kiriting' });
-    if (!window.confirm("cs2shop balansidan $2 gacha REAL pul yechiladi va eng arzon skin shu trade-linkka yuboriladi. Davom etamizmi?")) return;
+    if (!(await ask("cs2shop balansidan $2 gacha REAL pul yechiladi va eng arzon skin shu trade-linkka yuboriladi. Davom etamizmi?", { ok: 'Davom etish', danger: true }))) return;
     setTestBusy(true);
     setTest(null);
     try {

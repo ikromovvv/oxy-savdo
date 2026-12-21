@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useStore } from './StoreProvider';
 import { dayLabel, newDay } from '@/lib/chatDays';
 import DealThumb from './DealThumb';
+import { ask } from '@/lib/dialog';
 
 const QUICK = ['Skin sotmoqchiman', "Balans to'ldirmoqchiman", 'Buyurtma haqida savol'];
 // Buyurtma xabaridagi "• Nomi × 1 — narx" qatorlari: nomi bosilsa skin sahifasiga o'tadi
@@ -163,7 +164,7 @@ export default function ChatWidget({ embedded = false }) {
   }, []);
 
   async function remove(id) {
-    if (!window.confirm("Xabar o'chirilsinmi?")) return;
+    if (!(await ask("Xabar o'chirilsinmi?", { ok: "O'chirish", danger: true }))) return;
     const r = await fetch(`/api/chat?id=${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => null);
     if (r?.ok) setMessages((prev) => prev.filter((m) => m.id !== id));
     else setErr("O'chirib bo'lmadi");

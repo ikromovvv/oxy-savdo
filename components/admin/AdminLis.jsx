@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Icon, Svg, inputCls } from './ui';
 import { X } from '@/components/icons';
 import AdminLisCatalog from './AdminLisCatalog';
+import { ask } from '@/lib/dialog';
 
 const usd = (n) => {
   const v = Number(n || 0);
@@ -223,7 +224,7 @@ function Tools({ onChanged }) {
   const [test, setTest] = useState(null);
   async function testBuy() {
     if (!tradeUrl.trim()) return setTest({ error: 'Trade URL kiriting' });
-    if (!window.confirm("LIS balansidan $2 gacha REAL pul yechiladi va eng arzon qulfsiz skin shu trade-linkka yuboriladi. Davom etamizmi?")) return;
+    if (!(await ask("LIS balansidan $2 gacha REAL pul yechiladi va eng arzon qulfsiz skin shu trade-linkka yuboriladi. Davom etamizmi?", { ok: 'Davom etish', danger: true }))) return;
     setTestBusy(true);
     setTest(null);
     try {

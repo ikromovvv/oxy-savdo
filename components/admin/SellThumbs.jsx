@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import DealThumb from '../DealThumb';
 import { formatPrice } from '@/lib/products';
+import { ask } from '@/lib/dialog';
 
 const LABEL = { new: 'Yangi', accepted: 'Skin qabul qilindi', paid: "To'landi", rejected: 'Rad etildi' };
 
@@ -29,7 +30,7 @@ export default function SellThumbs({ sellId }) {
   }, [load]);
 
   async function patch(question, body) {
-    if (!window.confirm(`#${sellId}: ${question}`)) return;
+    if (!(await ask(`#${sellId}: ${question}`, { danger: body.status === 'rejected' }))) return;
     setBusy(true);
     setErr('');
     const r = await fetch('/api/admin/sells', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sellId, ...body }) }).catch(() => null);

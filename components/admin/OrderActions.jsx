@@ -3,6 +3,7 @@
 // Chatdagi buyurtma xabari ostida: joriy holat va keyingi qadam tugmalari
 import { useCallback, useEffect, useState } from 'react';
 import DealThumb from '../DealThumb';
+import { ask } from '@/lib/dialog';
 
 const LABEL = { new: 'Yangi', pending: "To'lov kutilmoqda", paid: "To'landi", fulfilling: 'Yuborilmoqda', sent: 'Yuborildi', done: 'Yakunlandi', cancelled: 'Bekor qilindi', refunded: 'Qaytarildi' };
 const NEXT = { new: ['paid', 'cancelled'], pending: ['paid', 'cancelled'], paid: ['sent', 'cancelled'], fulfilling: ['sent', 'cancelled'], sent: ['done'] };
@@ -26,7 +27,7 @@ export default function OrderActions({ orderRef }) {
   }, [load]);
 
   async function set(status) {
-    if (!window.confirm(`${orderRef}: «${ACTION[status]}» tasdiqlansinmi?`)) return;
+    if (!(await ask(`${orderRef}: «${ACTION[status]}» tasdiqlansinmi?`, { danger: status === 'cancelled' }))) return;
     setBusy(true);
     setErr('');
     const r = await fetch(`/api/admin/orders/${order.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }).catch(() => null);

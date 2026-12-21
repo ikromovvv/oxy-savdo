@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatPrice } from '@/lib/products';
 import { Icon, Svg } from './ui';
+import { ask, notice } from '@/lib/dialog';
 
 const STATUS = {
   new: { label: 'Yangi ariza', cls: 'border-amber-400/40 bg-amber-400/10 text-amber-300', dot: 'bg-amber-400' },
@@ -157,9 +158,9 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
   const items = s.items || [];
   const accent = STATUS[s.status]?.dot || 'bg-amber-400';
 
-  const act = (status, credit = false) => {
-    if (credit && !confirm(`${formatPrice(s.sumUzs)} foydalanuvchi MUZLATILGAN balansiga tushirilsinmi?\nSkin haqiqatan qabul qilinganini tekshirdingizmi? Savdo tugagach "Muzdan chiqarish" bosasiz.`)) return;
-    if (status === 'rejected' && !confirm('Ariza rad etilsinmi?')) return;
+  const act = async (status, credit = false) => {
+    if (credit && !(await ask(`${formatPrice(s.sumUzs)} foydalanuvchi MUZLATILGAN balansiga tushirilsinmi?\nSkin haqiqatan qabul qilinganini tekshirdingizmi? Savdo tugagach "Muzdan chiqarish" bosasiz.`, { ok: 'Tushirish' }))) return;
+    if (status === 'rejected' && !(await ask('Ariza rad etilsinmi?', { ok: 'Rad etish', danger: true }))) return;
     onUpdate(s.id, status, credit);
   };
 
@@ -256,8 +257,8 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
             <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
               <button
                 disabled={busy}
-                onClick={() => {
-                  if (!confirm(`${formatPrice(s.credited.amount)} muzlatilgan balansdan haqiqiy balansga o'tkazilsinmi?\nSavdo to'liq tugaganini tekshirdingizmi?`)) return;
+                onClick={async () => {
+                  if (!(await ask(`${formatPrice(s.credited.amount)} muzlatilgan balansdan haqiqiy balansga o'tkazilsinmi?\nSavdo to'liq tugaganini tekshirdingizmi?`, { ok: "O'tkazish" }))) return;
                   onUpdate(s.id, s.status, false, 'release');
                 }}
                 className="btn-primary text-sm disabled:opacity-50"
@@ -323,7 +324,7 @@ export default function AdminSells() {
       if (!r.ok) throw new Error(d.error || 'failed');
       setSells((list) => list.map((s) => (s.id === id ? d.sell : s)));
     } catch (e) {
-      alert(`Xato: ${e.message}`);
+      notice(`Xato: ${e.message}`);
     } finally {
       setBusy(false);
     }
