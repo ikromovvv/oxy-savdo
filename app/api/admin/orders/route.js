@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/adminAuth';
 import { listOrders } from '@/lib/orderStore';
+import { expireStale } from '@/lib/orderExpiry';
 import { activeProvider, fulfillmentConfigured } from '@/lib/fulfillment';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +15,7 @@ export async function GET(req) {
   const fulfillment = searchParams.get('fulfillment'); // masalan 'error'
 
   try {
-    let items = await listOrders({ status });
+    let items = await Promise.all((await listOrders({ status })).map(expireStale));
     if (fulfillment) {
       items = items.filter((o) => (o.fulfillment?.status || 'none') === fulfillment);
     }

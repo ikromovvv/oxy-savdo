@@ -6,6 +6,8 @@ import DealThumb from '../DealThumb';
 import { ask } from '@/lib/dialog';
 import LisSendModal from './LisSendModal';
 
+import { autoCancelled } from '@/lib/dealTime';
+
 const LABEL = { new: 'Yangi', pending: "To'lov kutilmoqda", paid: "To'landi", fulfilling: 'Yuborilmoqda', sent: 'Yuborildi', done: 'Yakunlandi', cancelled: 'Bekor qilindi', refunded: 'Qaytarildi' };
 const NEXT = { new: ['paid', 'cancelled'], pending: ['paid', 'cancelled'], paid: ['sent', 'cancelled'], fulfilling: ['sent', 'cancelled'], sent: ['done'] };
 const ACTION = { paid: "To'lov keldi", sent: 'Skin yubordim', done: 'Yakunlash', cancelled: 'Bekor qilish' };
@@ -46,7 +48,8 @@ export default function OrderActions({ orderRef }) {
         {(order.items || []).slice(0, 12).map((it, i) => <DealThumb key={i} src={it.image} className="h-14 w-[72px]" />)}
       </div>
       <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold">{LABEL[order.status] || order.status}</span>
-      {(NEXT[order.status] || []).map((s) => (
+      {/* muddati o'tib bekor bo'lganga ham pul kelishi mumkin */}
+      {(autoCancelled(order) ? ['paid'] : NEXT[order.status] || []).map((s) => (
         <button key={s} type="button" disabled={busy} onClick={() => (s === 'sent' && hasSkins ? setSending(true) : set(s))} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50 ${s === 'cancelled' ? 'border border-rose-500/50 text-rose-300' : 'bg-white text-ink'}`}>
           {ACTION[s]}
         </button>

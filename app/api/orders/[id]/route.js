@@ -4,6 +4,8 @@ import { pollFulfillment, maybeAutoFulfill } from '@/lib/fulfillment';
 import { waitUntil } from '@vercel/functions';
 import { STATUS_LABEL } from '@/lib/orderStore';
 import { withImages } from '@/lib/orderImages';
+import { expireStale } from '@/lib/orderExpiry';
+import { autoCancelled } from '@/lib/dealTime';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 20;
@@ -18,6 +20,7 @@ export async function GET(_req, { params }) {
   try {
     let o = await getOrder(params.id);
     if (!o) return NextResponse.json({ order: null }, { status: 404 });
+    o = await expireStale(o);
 
     // Yuborilgan buyurtma: LIS holatini yangilaymiz (kunlik cron'ni kutmaymiz). Xato bo'lsa — eski holat qaytadi.
     const now = Date.now();
@@ -46,6 +49,7 @@ export async function GET(_req, { params }) {
         ref: o.ref,
         status: o.status,
         statusLabel: STATUS_LABEL[o.status] || o.status,
+        expired: autoCancelled(o),
         total: o.total,
         createdAt: o.createdAt,
         updatedAt: o.updatedAt,

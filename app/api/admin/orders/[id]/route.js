@@ -6,6 +6,7 @@ import { settlePaidOrder, refundWalletOrder } from '@/lib/settle';
 import { withImages } from '@/lib/orderImages';
 import { autoReply, STATUS_TEXT } from '@/lib/autoReply';
 import { parseTradeUrl } from '@/lib/steamTrade';
+import { expireStale } from '@/lib/orderExpiry';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30; // yetkazish (waitUntil) javobdan keyin ham tugashi uchun
@@ -14,7 +15,7 @@ export const maxDuration = 30; // yetkazish (waitUntil) javobdan keyin ham tugas
 export async function GET(req, { params }) {
   if (!isAdmin()) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   try {
-    const order = await getOrder(params.id);
+    const order = await expireStale(await getOrder(params.id));
     if (!order) return NextResponse.json({ order: null }, { status: 404 });
     if (new URL(req.url).searchParams.get('images') === '1') {
       return NextResponse.json({ order: { ...order, items: await withImages(order.items) } });

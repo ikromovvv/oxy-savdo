@@ -3,7 +3,7 @@
 // Faol savdo oynasi (burchakda): holat, admin, raqam, summa, o'tgan vaqt.
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from './StoreProvider';
 import DealThumb from './DealThumb';
 import { formatPrice } from '@/lib/products';
@@ -14,10 +14,15 @@ import { ChevronDown, ChevronUp, X } from './icons';
 export default function DealDock() {
   const pathname = usePathname();
   const { user } = useStore();
-  const { deal, status, stage, cancelled, seconds, items, total, ref } = useDeal();
+  const { deal, status, stage, cancelled, expired, timer, items, total, ref } = useDeal();
   const reviewed = useReviewed(true);
   const [open, setOpen] = useState(true);
   const [copied, setCopied] = useState(false);
+
+  // muddati tugagan savdo oynadan o'zi yo'qoladi
+  useEffect(() => {
+    if (expired) saveDeal(null);
+  }, [expired]);
 
   if (!deal || !user || (deal.steamid && deal.steamid !== user.steamid) || /^\/(admin|savdo|rozigrish\/app)/.test(pathname || '')) return null;
   const over = cancelled || stage === 3;
@@ -61,7 +66,7 @@ export default function DealDock() {
           {total > 0 && row('Savdo summasi', formatPrice(total))}
           <div className="flex items-center gap-3 pt-1">
             <Link href={href} className="flex-1 rounded-xl bg-gradient-to-b from-orange-400 to-orange-600 px-3 py-2.5 text-center text-xs font-bold uppercase text-white hover:brightness-110">{stage === 3 && !cancelled && reviewed === false ? 'Sharh qoldirish' : "Savdoni ko'rish"}</Link>
-            {!over && <span className="font-mono text-lg font-bold tabular-nums text-orange-400">{clock(seconds)}</span>}
+            {!over && <span className="font-mono text-lg font-bold tabular-nums text-orange-400">{clock(timer)}</span>}
           </div>
         </div>
       )}

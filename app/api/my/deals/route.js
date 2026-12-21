@@ -4,6 +4,7 @@ import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { listOrders } from '@/lib/orderStore';
 import { listSells } from '@/lib/sellStore';
 import { withImages } from '@/lib/orderImages';
+import { expireStale } from '@/lib/orderExpiry';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,7 @@ export async function GET(req) {
     }
     const [orders, sells] = await Promise.all([listOrders({ steamid: String(steamid) }), listSells()]);
     const buys = await Promise.all(
-      orders
+      (await Promise.all(orders.map(expireStale)))
         .filter((o) => !['done', 'cancelled', 'refunded'].includes(o.status) && !(o.items || []).some((i) => i.kind === 'deposit'))
         .slice(0, 5)
         .map(async (o) => ({

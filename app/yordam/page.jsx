@@ -4,6 +4,7 @@ import { pick } from '@/lib/i18n';
 import Link from 'next/link';
 import { useStore } from '@/components/StoreProvider';
 import Reveal from '@/components/Reveal';
+import { BotAdmins } from '@/components/BotInfo';
 import { site } from '@/lib/site';
 import { ArrowRight, ChevronDown } from '@/components/icons';
 import { useState } from 'react';
@@ -154,6 +155,8 @@ export default function SupportPage() {
         <a href={`tel:${site.phone.replace(/\s/g, '')}`} className="btn-ghost">{site.phone}</a>
         {site.phone2 && <a href={`tel:${site.phone2.replace(/\s/g, '')}`} className="btn-ghost">{site.phone2}</a>}
       </Reveal>
+
+      <BotAdmins />
 
       {/* TODO: savol-javob (FAQ) bo'limi vaqtincha o'chirilgan — keyin chiroyli qilib qaytaramiz
       <Reveal className="mt-12">

@@ -3,6 +3,7 @@
 // "Pul ishlash" sahifasi kartalari va burchakdagi e'lonni tahrirlash
 import { useEffect, useState } from 'react';
 import { inputCls } from './ui';
+import AdminTgBot from './AdminTgBot';
 
 const CHUNK = 512 * 1024;
 const EMPTY_CARD = { title: '', text: '', button: '', href: '', image: '', video: '' };
@@ -108,6 +109,8 @@ export default function AdminContent() {
           <button type="button" onClick={() => save('earn', earn, setEarn)} className="btn-primary text-sm">Saqlash</button>
         </div>
       </section>
+
+      <AdminTgBot />
 
       <section className="card space-y-2 p-4">
         <h2 className="text-lg font-semibold">Burchakdagi e'lon (Telegram kanal)</h2>

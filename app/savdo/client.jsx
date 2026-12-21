@@ -5,6 +5,7 @@ import ReviewForm, { useReviewed } from '@/components/ReviewForm';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import ChatWidget from '@/components/ChatWidget';
+import { useBotInfo } from '@/components/BotInfo';
 import DealThumb from '@/components/DealThumb';
 import { formatPrice } from '@/lib/products';
 import { useStore } from '@/components/StoreProvider';
@@ -29,8 +30,9 @@ export default function DealClient() {
       .catch(() => setTarget(null));
   }, []);
 
-  const { deal, status, stage, cancelled, seconds, items, total, ref } = useDeal(target === undefined ? null : target);
+  const { deal, status, stage, cancelled, expired, timer, waiting, items, total, ref } = useDeal(target === undefined ? null : target);
   const reviewed = useReviewed();
+  const adminTrade = useBotInfo()?.tradeUrl;
 
   if (target === undefined) return <div className="container-site py-24" />;
   if (!deal) {
@@ -65,20 +67,28 @@ export default function DealClient() {
               {running && <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-accent" />}
               {dealTitle(status)}
             </h2>
-            {running && <span className="rounded-2xl bg-white/5 px-5 py-2 font-mono text-2xl font-bold tabular-nums" title="O'tgan vaqt">{clock(seconds)}</span>}
+            {running && <span className="rounded-2xl bg-white/5 px-5 py-2 font-mono text-2xl font-bold tabular-nums" title={waiting ? 'Qolgan vaqt' : "O'tgan vaqt"}>{clock(timer)}</span>}
           </div>
 
           <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-relaxed text-amber-200">
             {!sell && status === 'sent' ? 'Skin yuborildi. Steam trade takliflaringizni tekshiring. Qabul qilishdan oldin skin nomini solishtiring.'
               : !sell && status === 'done' ? 'Savdo yakunlandi. Ishonchingiz uchun rahmat!'
               : !sell && status === 'paid' ? "To'lov qabul qilindi. Admin skinni tayyorlayapti."
+              : expired ? "10 daqiqada tasdiqlanmagani uchun savdo bekor bo'ldi. Pul o'tkazgan bo'lsangiz, admin chatga yozing."
               : cancelled ? 'Savdo bekor qilindi. Savol bo\'lsa, admin chatga yozing.'
               : sell && status === 'accepted' ? "Skiningiz qabul qilindi. Admin to'lovni o'tkazadi."
               : sell && status === 'frozen' ? "Pul muzlatilgan balansingizda. Savdo tugagach haqiqiy balansga o'tadi."
               : sell && status === 'done' ? "To'lov o'tkazildi. Ishonchingiz uchun rahmat!"
               : <>{sell ? 'Arizangiz adminga yuborildi.' : 'Buyurtmangiz adminga yuborildi.'} Ishonchingiz uchun rahmat!{' '}
-            {sell ? 'Admin chatda javob bermaguncha hech kimga skin yubormang.' : "To'lov tartibini admin chatda yozadi — boshqa odamga pul o'tkazmang."}</>}
+            {sell ? (adminTrade ? 'Skinni faqat pastdagi tugma orqali yuboring.' : 'Admin chatda javob bermaguncha hech kimga skin yubormang.') : "To'lov tartibini admin chatda yozadi — boshqa odamga pul o'tkazmang."}</>}
           </p>
+
+          {sell && status === 'new' && adminTrade && (
+            <div className="mt-4">
+              <a href={adminTrade} target="_blank" rel="noreferrer" className="btn-primary w-full">Skinni adminga yuborish</a>
+              <p className="mt-2 text-xs text-muted">Steam oynasida o'z inventaringizdan pastdagi skin(lar)ni tanlab, taklifni yuboring.</p>
+            </div>
+          )}
 
           <dl className="mt-5 space-y-2 text-sm">
             {ref && <div className="flex justify-between gap-4"><dt className="text-muted">Savdo raqami</dt><dd className="font-mono font-semibold">{ref}</dd></div>}
