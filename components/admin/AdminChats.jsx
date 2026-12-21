@@ -146,13 +146,24 @@ export default function AdminChats({ onGo }) {
   }
 
   const cur = (threads || []).find((t) => t.steamid === active);
+  const opened = Boolean(cur);
+  const bodyRef = useRef(null);
+  useEffect(() => {
+    if (!opened || !bodyRef.current) return undefined;
+    const ro = new ResizeObserver(() => {
+      if (stick.current) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+    });
+    ro.observe(bodyRef.current);
+    ro.observe(listRef.current);
+    return () => ro.disconnect();
+  }, [opened, active]);
   const waiting = (t) => t.needsReply ?? t.lastFrom !== 'admin';
   const waitingCount = (threads || []).filter(waiting).length;
   const q = query.trim().toLowerCase();
   const shown = (threads || []).filter((t) => (!onlyWaiting || waiting(t)) && (!q || `${t.name} ${t.steamid} ${t.last}`.toLowerCase().includes(q)));
 
   return (
-    <div className="grid h-[calc(100vh-8.5rem)] min-h-[420px] overflow-hidden rounded-2xl border border-line md:grid-cols-[300px_1fr]">
+    <div className="grid h-[calc(100dvh-5.5rem)] min-h-[360px] md:h-[calc(100dvh-8.5rem)] grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-line md:grid-cols-[300px_minmax(0,1fr)]">
       {skinsRef && <OrderSkins orderRef={skinsRef} onClose={closeSkins} />}
 
       {/* suhbatlar ro'yxati */}
@@ -162,7 +173,7 @@ export default function AdminChats({ onGo }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Qidirish: ism, SteamID, xabar"
-            className="w-full rounded-xl border border-line bg-white/5 px-3 py-2 text-sm outline-none focus:border-white/30"
+            className="w-full rounded-xl border border-line bg-white/5 px-3 py-2 text-base outline-none focus:border-white/30 md:text-sm"
           />
           <div className="flex gap-1.5 text-[11px] font-semibold">
             <button type="button" onClick={() => setOnlyWaiting(false)} className={`rounded-full px-2.5 py-1 ${onlyWaiting ? 'bg-white/10 text-muted' : 'bg-white text-ink'}`}>
@@ -186,8 +197,8 @@ export default function AdminChats({ onGo }) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="truncate text-sm font-semibold">{t.name || t.steamid}</span>
-                  {t.hasSell && <span className="rounded bg-emerald-400/15 px-1.5 text-[10px] font-semibold text-emerald-300">sotish</span>}
                   {waiting(t) && <span className="h-2 w-2 flex-none rounded-full bg-amber-400" title="Javob kutmoqda" />}
+                  {t.hasSell && <span className="rounded bg-emerald-400/15 px-1.5 text-[10px] font-semibold text-emerald-300">sotish</span>}
                   {t.hasOrder && <span className="rounded bg-sky-400/15 px-1.5 text-[10px] font-semibold text-sky-300">buyurtma</span>}
                 </div>
                 <div className="truncate text-xs text-muted">{t.lastFrom === 'admin' ? 'Siz: ' : ''}{t.last}</div>
@@ -217,7 +228,7 @@ export default function AdminChats({ onGo }) {
                 <a href={`https://steamcommunity.com/profiles/${cur.steamid}`} target="_blank" rel="noreferrer" className="text-[11px] text-accent hover:underline">Steam profil ↗</a>
               </div>
               {cur.hasSell && (
-                <button onClick={() => onGo?.('sells')} className="rounded-xl border border-emerald-400/40 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-400/10">Sotish arizalari</button>
+                <button onClick={() => onGo?.('sells')} className="rounded-xl border border-emerald-400/40 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-400/10"><span className="sm:hidden">Arizalar</span><span className="hidden sm:inline">Sotish arizalari</span></button>
               )}
             </div>
 
@@ -227,7 +238,8 @@ export default function AdminChats({ onGo }) {
                 const el = e.currentTarget;
                 stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
               }}
-              className="admin-scroll min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4">
+              className="admin-scroll min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4">
+              <div ref={bodyRef} className="space-y-2">
               {messages.map((m, i) => (
                 <Fragment key={m.id}>
                 {newDay(messages, i) && <div className="py-1 text-center"><span className="rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/70">{dayLabel(m.at)}</span></div>}
@@ -277,11 +289,12 @@ export default function AdminChats({ onGo }) {
                 )}
                 </Fragment>
               ))}
+              </div>
             </div>
 
             {err && <p className="px-4 pb-1 text-xs text-rose-400">{err}</p>}
             {quick.length > 0 && (
-              <div className="admin-scroll flex gap-1.5 overflow-x-auto border-t border-line px-3 pt-2">
+              <div className="flex flex-none gap-1.5 overflow-x-auto border-t border-line px-3 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {quick.map((r) => (
                   <button key={r.id} type="button" title={r.text} onClick={() => setText(r.text)} className="max-w-[220px] flex-none truncate rounded-full border border-line px-3 py-1 text-xs text-white/80 hover:bg-white/10">
                     {r.text}
@@ -308,7 +321,7 @@ export default function AdminChats({ onGo }) {
                 rows={1}
                 maxLength={1000}
                 placeholder="Javob yozing…"
-                className="max-h-28 min-h-[40px] flex-1 resize-none rounded-xl border border-line bg-white/5 px-3 py-2 text-sm outline-none focus:border-white/30"
+                className="max-h-28 min-h-[40px] flex-1 resize-none rounded-xl border border-line bg-white/5 px-3 py-2 text-base outline-none focus:border-white/30 md:text-sm"
               />
               <button type="submit" disabled={sending || !text.trim()} className="btn-primary text-sm disabled:opacity-40">Yuborish</button>
             </form>
