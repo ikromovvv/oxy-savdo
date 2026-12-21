@@ -34,6 +34,9 @@ export default function AdminChats({ onGo }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState('');
+  const [query, setQuery] = useState('');
+  const [onlyWaiting, setOnlyWaiting] = useState(false);
+  const [quick, setQuick] = useState([]); // tayyor javoblar
   const [skinsRef, setSkinsRef] = useState(null); // katalog oynasi ochilgan buyurtma
   const closeSkins = useCallback(() => setSkinsRef(null), []);
   const lastAt = useRef(0);
@@ -79,6 +82,13 @@ export default function AdminChats({ onGo }) {
   }, []);
 
   useEffect(() => {
+    fetch('/api/admin/autoreply', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => setQuick(d.settings?.rules || []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     loadThreads();
     const id = setInterval(loadThreads, 8000);
     return () => clearInterval(id);
@@ -93,8 +103,13 @@ export default function AdminChats({ onGo }) {
     return () => clearInterval(id);
   }, [active, loadMessages, loadThreads]);
 
+  // yuqoridagi eski xabarni o'qiyotganda pastga sakratmaymiz
+  const stick = useRef(true);
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+    stick.current = true;
+  }, [active]);
+  useEffect(() => {
+    if (stick.current) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [messages]);
 
   async function send() {
@@ -113,6 +128,7 @@ export default function AdminChats({ onGo }) {
       lastAt.current = Math.max(lastAt.current, d.message.at);
       setMessages((prev) => [...prev, d.message]);
       setText('');
+      stick.current = true;
       loadThreads();
     } catch {
       setErr("Yuborib bo'lmadi");
@@ -130,6 +146,10 @@ export default function AdminChats({ onGo }) {
   }
 
   const cur = (threads || []).find((t) => t.steamid === active);
+  const waiting = (t) => t.needsReply ?? t.lastFrom !== 'admin';
+  const waitingCount = (threads || []).filter(waiting).length;
+  const q = query.trim().toLowerCase();
+  const shown = (threads || []).filter((t) => (!onlyWaiting || waiting(t)) && (!q || `${t.name} ${t.steamid} ${t.last}`.toLowerCase().includes(q)));
 
   return (
     <div className="grid h-[calc(100vh-8.5rem)] min-h-[420px] overflow-hidden rounded-2xl border border-line md:grid-cols-[300px_1fr]">
@@ -137,12 +157,26 @@ export default function AdminChats({ onGo }) {
 
       {/* suhbatlar ro'yxati */}
       <div className={`flex min-h-0 flex-col border-line md:border-r ${active ? 'hidden md:flex' : 'flex'}`}>
-        <div className="border-b border-line px-4 py-3 text-xs text-muted">
-          {threads ? `${threads.length} ta suhbat` : 'Yuklanmoqda…'}
+        <div className="space-y-2 border-b border-line p-3">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Qidirish: ism, SteamID, xabar"
+            className="w-full rounded-xl border border-line bg-white/5 px-3 py-2 text-sm outline-none focus:border-white/30"
+          />
+          <div className="flex gap-1.5 text-[11px] font-semibold">
+            <button type="button" onClick={() => setOnlyWaiting(false)} className={`rounded-full px-2.5 py-1 ${onlyWaiting ? 'bg-white/10 text-muted' : 'bg-white text-ink'}`}>
+              {threads ? `Hammasi (${threads.length})` : 'Yuklanmoqda…'}
+            </button>
+            <button type="button" onClick={() => setOnlyWaiting(true)} className={`rounded-full px-2.5 py-1 ${onlyWaiting ? 'bg-amber-400 text-ink' : 'bg-white/10 text-muted'}`}>
+              Javob kutmoqda ({waitingCount})
+            </button>
+          </div>
         </div>
         <div className="admin-scroll min-h-0 flex-1 overflow-y-auto">
           {threads && threads.length === 0 && <p className="p-6 text-center text-sm text-muted">Hali xabar yo'q. Foydalanuvchi saytdagi chat tugmasidan yozsa, shu yerda ko'rinadi.</p>}
-          {(threads || []).map((t) => (
+          {threads?.length > 0 && shown.length === 0 && <p className="p-6 text-center text-sm text-muted">Bu bo'limda suhbat yo'q.</p>}
+          {shown.map((t) => (
             <button
               key={t.steamid}
               onClick={() => setActive(t.steamid)}
@@ -153,6 +187,7 @@ export default function AdminChats({ onGo }) {
                 <div className="flex items-center gap-2">
                   <span className="truncate text-sm font-semibold">{t.name || t.steamid}</span>
                   {t.hasSell && <span className="rounded bg-emerald-400/15 px-1.5 text-[10px] font-semibold text-emerald-300">sotish</span>}
+                  {waiting(t) && <span className="h-2 w-2 flex-none rounded-full bg-amber-400" title="Javob kutmoqda" />}
                   {t.hasOrder && <span className="rounded bg-sky-400/15 px-1.5 text-[10px] font-semibold text-sky-300">buyurtma</span>}
                 </div>
                 <div className="truncate text-xs text-muted">{t.lastFrom === 'admin' ? 'Siz: ' : ''}{t.last}</div>
@@ -186,7 +221,13 @@ export default function AdminChats({ onGo }) {
               )}
             </div>
 
-            <div ref={listRef} className="admin-scroll min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4">
+            <div
+              ref={listRef}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+              }}
+              className="admin-scroll min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4">
               {messages.map((m, i) => (
                 <Fragment key={m.id}>
                 {newDay(messages, i) && <div className="py-1 text-center"><span className="rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/70">{dayLabel(m.at)}</span></div>}
@@ -230,7 +271,7 @@ export default function AdminChats({ onGo }) {
                         </a>
                       )}
                       {m.text && <div className="whitespace-pre-wrap break-words">{m.text}</div>}
-                      <div className={`mt-0.5 text-[10px] ${m.from === 'admin' ? 'text-ink/50' : 'text-white/45'}`}>{timeOf(m.at)}</div>
+                      <div className={`mt-0.5 text-[10px] ${m.from === 'admin' ? 'text-ink/50' : 'text-white/45'}`}>{m.kind === 'auto' ? 'avto · ' : ''}{timeOf(m.at)}</div>
                     </div>
                   </div>
                 )}
@@ -239,6 +280,15 @@ export default function AdminChats({ onGo }) {
             </div>
 
             {err && <p className="px-4 pb-1 text-xs text-rose-400">{err}</p>}
+            {quick.length > 0 && (
+              <div className="admin-scroll flex gap-1.5 overflow-x-auto border-t border-line px-3 pt-2">
+                {quick.map((r) => (
+                  <button key={r.id} type="button" title={r.text} onClick={() => setText(r.text)} className="max-w-[220px] flex-none truncate rounded-full border border-line px-3 py-1 text-xs text-white/80 hover:bg-white/10">
+                    {r.text}
+                  </button>
+                ))}
+              </div>
+            )}
             <form
               onSubmit={(e) => {
                 e.preventDefault();

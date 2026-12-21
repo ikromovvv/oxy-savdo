@@ -13,6 +13,7 @@ import AdminSells from '@/components/admin/AdminSells';
 import AdminChats from '@/components/admin/AdminChats';
 import AdminContent from '@/components/admin/AdminContent';
 import AdminReviews from '@/components/admin/AdminReviews';
+import AdminAutoReply from '@/components/admin/AdminAutoReply';
 import AdminReset from '@/components/admin/AdminReset';
 import { ToastHost } from '@/components/admin/Toast';
 
@@ -24,6 +25,7 @@ const NAV = [
   { key: 'products', label: 'Mahsulotlar', icon: Icon.box },
   { key: 'content', label: 'Kontent', icon: Icon.grid },
   { key: 'reviews', label: 'Sharhlar', icon: Icon.star },
+  { key: 'autoreply', label: 'Avto javoblar', icon: Icon.star },
   { key: 'reset', label: 'Tozalash', icon: Icon.star },
   { key: 'cs2shop', label: 'cs2shop', icon: Icon.wallet, provider: 'cs2shop' },
   { key: 'lis', label: 'LIS-SKINS', icon: Icon.wallet, provider: 'lis' },
@@ -326,6 +328,7 @@ export default function AdminPage() {
             {view === 'chats' && <AdminChats onGo={setView} />}
             {view === 'content' && <AdminContent />}
             {view === 'reviews' && <AdminReviews />}
+            {view === 'autoreply' && <AdminAutoReply />}
             {view === 'reset' && <AdminReset />}
           </div>
         </main>
