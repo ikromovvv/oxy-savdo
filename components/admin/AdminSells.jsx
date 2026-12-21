@@ -273,7 +273,10 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
           {canEdit && s.status !== 'paid' && s.status !== 'rejected' && (
             <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
               {s.status === 'new' && s.tradeUrl && (
-                <a href={offerUrl(s)} target="_blank" rel="noreferrer" className="btn-primary text-sm">Skinni so'rash ↗</a>
+                <>
+                  <a href={offerUrl(s)} target="_blank" rel="noreferrer" className="btn-primary text-sm">Skinni so'rash ↗</a>
+                  <a href="/oxy-trade.user.js" target="_blank" rel="noreferrer" className="self-center text-xs text-muted underline hover:text-white" title="Avval Tampermonkey kengaytmasi o'rnatilgan bo'lsin">Skin o'zi tanlanmayaptimi? Skriptni o'rnating</a>
+                </>
               )}
               {s.status === 'new' && (
                 <button disabled={busy} onClick={() => act('accepted')} className="btn-ghost text-sm disabled:opacity-50">Skin qabul qilindi</button>
