@@ -38,6 +38,9 @@ export default function AdminChats({ onGo }) {
   const [query, setQuery] = useState('');
   const [onlyWaiting, setOnlyWaiting] = useState(false);
   const [quick, setQuick] = useState([]); // tayyor javoblar
+  const [commands, setCommands] = useState([]); // «/» ro'yxati
+  const [pick, setPick] = useState(0);
+  const [slashOff, setSlashOff] = useState(false); // Esc bosilgan
   const [autoOpen, setAutoOpen] = useState(false); // avto javoblar oynasi
   const [skinsRef, setSkinsRef] = useState(null); // katalog oynasi ochilgan buyurtma
   const closeSkins = useCallback(() => setSkinsRef(null), []);
@@ -86,7 +89,17 @@ export default function AdminChats({ onGo }) {
   const loadQuick = useCallback(() => {
     fetch('/api/admin/autoreply', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((d) => setQuick(d.settings?.rules || []))
+      .then((d) => {
+        const s = d.settings || {};
+        const rules = s.rules || [];
+        setQuick(rules);
+        setCommands(
+          [
+            ...rules.map((r, i) => ({ cmd: r.cmd || (r.keywords || '').split(',')[0].trim().toLowerCase().replace(/\s+/g, '') || `javob${i + 1}`, text: r.text })),
+            ...[['salom', s.greeting], ['buyurtma', s.order], ['ariza', s.sell]].map(([cmd, v]) => ({ cmd, text: v?.text })),
+          ].filter((c) => c.text)
+        );
+      })
       .catch(() => {});
   }, []);
   useEffect(() => {
@@ -116,6 +129,15 @@ export default function AdminChats({ onGo }) {
   useEffect(() => {
     if (stick.current) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [messages]);
+
+  // «/» bilan boshlangan bitta so'z — buyruq qidiruvi
+  const slash = !slashOff && /^\/(\S*)$/.exec(text);
+  const found = slash ? commands.filter((c) => c.cmd.includes(slash[1].toLowerCase()) || c.text.toLowerCase().includes(slash[1].toLowerCase())) : [];
+  const at = Math.min(pick, Math.max(0, found.length - 1));
+  const choose = (c) => {
+    setText(c.text);
+    setPick(0);
+  };
 
   async function send() {
     const body = text.trim();
@@ -328,12 +350,47 @@ export default function AdminChats({ onGo }) {
                 e.preventDefault();
                 send();
               }}
-              className="flex items-end gap-2 border-t border-line p-3"
+              className="relative flex items-end gap-2 border-t border-line p-3"
             >
+              {slash && (
+                <div className="admin-scroll absolute inset-x-3 bottom-full z-10 mb-2 max-h-64 overflow-y-auto rounded-2xl border border-line bg-panel p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.6)]">
+                  <div className="px-2.5 py-1 text-[11px] font-semibold text-muted">Tayyor javoblar</div>
+                  {found.map((c, i) => (
+                    <button
+                      key={`${c.cmd}-${i}`}
+                      type="button"
+                      ref={i === at ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined}
+                      onMouseEnter={() => setPick(i)}
+                      onClick={() => choose(c)}
+                      className={`flex w-full items-baseline gap-3 rounded-xl px-2.5 py-2 text-left text-sm ${i === at ? 'bg-white/10' : ''}`}
+                    >
+                      <span className="flex-none font-semibold">/{c.cmd}</span>
+                      <span className="truncate text-xs text-muted">{c.text}</span>
+                    </button>
+                  ))}
+                  {found.length === 0 && <p className="px-2.5 py-2 text-xs text-muted">Bunday buyruq yo'q.</p>}
+                </div>
+              )}
               <textarea
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setPick(0);
+                  if (!e.target.value.startsWith('/')) setSlashOff(false);
+                }}
                 onKeyDown={(e) => {
+                  if (found.length) {
+                    const move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+                    if (move) {
+                      e.preventDefault();
+                      return setPick((at + move + found.length) % found.length);
+                    }
+                    if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) {
+                      e.preventDefault();
+                      return choose(found[at]);
+                    }
+                  }
+                  if (slash && e.key === 'Escape') return setSlashOff(true);
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     send();
@@ -341,7 +398,7 @@ export default function AdminChats({ onGo }) {
                 }}
                 rows={1}
                 maxLength={1000}
-                placeholder="Javob yozing…"
+                placeholder="Javob yozing…  ( / — tayyor javoblar )"
                 className="max-h-28 min-h-[40px] flex-1 resize-none rounded-xl border border-line bg-white/5 px-3 py-2 text-base outline-none focus:border-white/30 md:text-sm"
               />
               <button type="submit" disabled={sending || !text.trim()} className="btn-primary text-sm disabled:opacity-40">Yuborish</button>

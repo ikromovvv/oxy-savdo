@@ -56,16 +56,17 @@ export default function AdminAutoReply({ onSaved }) {
       <div className="card space-y-3 p-4">
         <div className="text-sm font-semibold">Kalit so'zli va tayyor javoblar</div>
         <p className="text-xs text-muted">
-          Mijoz xabarida kalit so'z bo'lsa, javob o'zi ketadi (so'zlarni vergul bilan ajrating). Kalit so'z bo'sh qolsa, javob faqat chatda tayyor tugma bo'lib turadi.
+          Mijoz xabarida kalit so'z bo'lsa, javob o'zi ketadi (so'zlarni vergul bilan ajrating). Kalit so'z bo'sh qolsa, javob faqat siz uchun. Chatda «/» yozsangiz hamma javoblar ro'yxati chiqadi.
         </p>
         {s.rules.map((r) => (
           <div key={r.id} className="space-y-2 rounded-xl border border-line p-3">
+            <input value={r.cmd || ''} maxLength={30} onChange={(e) => rule(r.id, { cmd: e.target.value })} placeholder="Buyruq: narx (chatda /narx)" className={box} />
             <input value={r.keywords} maxLength={300} onChange={(e) => rule(r.id, { keywords: e.target.value })} placeholder="Kalit so'zlar: narx, qancha" className={box} />
             <textarea rows={2} value={r.text} maxLength={1000} onChange={(e) => rule(r.id, { text: e.target.value })} placeholder="Javob matni" className={box} />
             <button type="button" onClick={() => setS({ ...s, rules: s.rules.filter((x) => x.id !== r.id) })} className="text-xs text-rose-300 underline">O'chirish</button>
           </div>
         ))}
-        <button type="button" onClick={() => setS({ ...s, rules: [...s.rules, { id: `r${Date.now()}`, keywords: '', text: '' }] })} className="btn-ghost text-sm">+ Javob qo'shish</button>
+        <button type="button" onClick={() => setS({ ...s, rules: [...s.rules, { id: `r${Date.now()}`, cmd: '', keywords: '', text: '' }] })} className="btn-ghost text-sm">+ Javob qo'shish</button>
       </div>
 
       <div className="flex items-center gap-3">
