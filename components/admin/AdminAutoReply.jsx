@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 
 const FIXED = [
-  ['greeting', 'Salomlashuv', "Mijoz yozganda, oxirgi 12 soatda hech qanday javob bo'lmagan bo'lsa."],
+  ['greeting', 'Salomlashuv', "Mijoz yozganda, oxirgi 24 soatda hech qanday javob bo'lmagan bo'lsa."],
   ['order', "Buyurtma qabul qilinganda", 'Mijoz skin sotib olishga buyurtma berganda.'],
   ['sell', 'Sotish arizasi kelganda', 'Mijoz skin sotishga ariza yuborganda.'],
 ];
@@ -56,7 +56,7 @@ export default function AdminAutoReply({ onSaved }) {
       <div className="card space-y-3 p-4">
         <div className="text-sm font-semibold">Kalit so'zli va tayyor javoblar</div>
         <p className="text-xs text-muted">
-          Mijoz xabarida kalit so'z bo'lsa, javob o'zi ketadi (so'zlarni vergul bilan ajrating). Kalit so'z bo'sh qolsa, javob faqat siz uchun. Chatda «/» yozsangiz hamma javoblar ro'yxati chiqadi.
+          Mijoz xabarida kalit so'z bo'lsa, javob o'zi ketadi — bir odamga kuniga bitta avto javob (so'zlarni vergul bilan ajrating). Kalit so'z bo'sh qolsa, javob faqat siz uchun. Chatda «/» yozsangiz hamma javoblar ro'yxati chiqadi.
         </p>
         {s.rules.map((r) => (
           <div key={r.id} className="space-y-2 rounded-xl border border-line p-3">
