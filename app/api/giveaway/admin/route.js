@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/adminAuth';
-import { channelInfo, drawWinners, giveawayEnabled, postLimit, publishGiveaway, sendPrize, testDraw } from '@/lib/giveawayBot';
+import { channelInfo, drawWinners, giveawayEnabled, postLimit, publishGiveaway, sendPrize } from '@/lib/giveawayBot';
 import { getEntry, isEligible, listEntries, listWinners, resetEntries } from '@/lib/giveawayStore';
 
 export const dynamic = 'force-dynamic';
@@ -57,11 +57,6 @@ export async function POST(req) {
       const r = await drawWinners(body.count);
       if (!r.winners.length) return bad('no_eligible', 409);
       return NextResponse.json({ ok: true, winners: r.winners.map(publicEntry), pool: r.pool, announced: r.announced });
-    }
-    if (body.action === 'test') {
-      const r = await testDraw(body.username);
-      if (!r) return bad('test_not_found', 404);
-      return NextResponse.json({ ok: true, test: true, winner: publicEntry(r.entry), sent: r.sent });
     }
     if (body.action === 'prize') {
       const skin = String(body.skin || '').trim().slice(0, 200);

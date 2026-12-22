@@ -14,7 +14,6 @@ const ERRORS = {
   bad_text: "Matn bo'sh yoki juda uzun.",
   giveaway_not_configured: "Bot sozlanmagan (Vercel'da GIVEAWAY_BOT_TOKEN).",
   unauthorized: 'Qaytadan admin panelga kiring.',
-  test_not_found: "Bu username ro'yxatda yo'q. U avval botda /start bosishi kerak.",
 };
 
 function Step({ n, title, hint, children }) {
@@ -42,8 +41,6 @@ export default function AdminGiveaway() {
   const [photo, setPhoto] = useState(null);
   const [preview, setPreview] = useState('');
   const [count, setCount] = useState(1);
-  const [testName, setTestName] = useState('');
-  const [testResult, setTestResult] = useState(null);
   const [q, setQ] = useState('');
   const [target, setTarget] = useState(null); // yutuq yuboriladigan ishtirokchi
   const [skin, setSkin] = useState('');
@@ -107,12 +104,6 @@ export default function AdminGiveaway() {
   }
 
   async function draw() {
-    // maydon to'ldirilgan bo'lsa — faqat sinov: kanalga chiqmaydi, tarixga yozilmaydi
-    if (testName.trim()) {
-      const d = await json({ action: 'test', username: testName });
-      if (d) setTestResult({ name: who(d.winner), sent: d.sent });
-      return;
-    }
     if (!(await ask(`${count} ta g'olib tanlanib, kanalga e'lon qilinsinmi?`, { ok: 'Tanlash' }))) return;
     const d = await json({ action: 'draw', count });
     if (d) notice(`${d.announced ? "G'olib kanalga e'lon qilindi" : "G'olib tanlandi, lekin kanalga e'lon yuborilmadi"}: ${d.winners.map(who).join(', ')}`);
@@ -186,21 +177,8 @@ export default function AdminGiveaway() {
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm">Nechta g'olib</span>
           <input type="number" min="1" max="20" value={count} onChange={(e) => setCount(Math.min(20, Math.max(1, Number(e.target.value) || 1)))} aria-label="G'oliblar soni" className={`${inputCls} !w-20 text-center`} />
-          <button type="button" disabled={busy || (!testName.trim() && !data.eligible)} onClick={draw} className="btn-primary text-sm disabled:opacity-40">{testName.trim() ? '🧪 Sinov (haqiqiy emas)' : "🎲 G'olibni tanlash"}</button>
+          <button type="button" disabled={busy || !data.eligible} onClick={draw} className="btn-primary text-sm disabled:opacity-40">🎲 G'olibni tanlash</button>
         </div>
-        <details className="mt-4 rounded-xl border border-dashed border-amber-400/40 p-3">
-          <summary className="cursor-pointer text-xs font-semibold text-amber-300">🧪 TEST MODE</summary>
-          <label className="mt-3 block">
-            <span className="mb-1 block text-xs text-muted">Test Winner Username</span>
-            <input value={testName} onChange={(e) => { setTestName(e.target.value); setTestResult(null); }} placeholder="@username" className={inputCls} />
-          </label>
-          <p className="mt-2 text-[11px] text-muted">To'ldirilsa, shu akkaunt qo'lda tanlanadi. Natija kanalga chiqmaydi va g'oliblar tarixiga yozilmaydi. Oddiy tanlov uchun maydonni bo'sh qoldiring.</p>
-          {testResult && (
-            <p className="mt-2 rounded-lg bg-amber-400/10 p-2 text-xs text-amber-200">
-              SINOV: {testResult.name} qo'lda tanlandi (haqiqiy natija emas). {testResult.sent ? "Unga «SINOV» xabari yuborildi." : 'Unga xabar yuborilmadi.'}
-            </p>
-          )}
-        </details>
         {data.winners.length > 0 && (
           <div className="mt-4 divide-y divide-line rounded-xl border border-line">
             {data.winners.map((w) => (
