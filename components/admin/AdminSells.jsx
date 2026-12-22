@@ -153,12 +153,13 @@ function SkinModal({ it, sell, onClose }) {
   );
 }
 
-function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
+function SellCard({ s, canEdit, onUpdate, busy, onSkin, checked, onCheck }) {
   const [open, setOpen] = useState(s.status === 'new');
   const tg = tgLink(s.tg);
   const credited = Boolean(s.credited);
   const items = s.items || [];
   const accent = STATUS[s.status]?.dot || 'bg-amber-400';
+  const locked = Boolean(s.credited?.frozen && !s.released); // muzlatilgan pul bor — o'chirilmaydi
 
   const act = async (status, credit = false) => {
     if (credit && !(await ask(`${formatPrice(s.sumUzs)} foydalanuvchi MUZLATILGAN balansiga tushirilsinmi?\nSkin haqiqatan qabul qilinganini tekshirdingizmi? Keyinroq "Muzdan chiqarish" bosasiz.`, { ok: 'Tushirish' }))) return;
@@ -169,7 +170,13 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
   return (
     <div className="card relative overflow-hidden">
       <span className={`absolute inset-y-0 left-0 w-1 ${accent}`} />
-      <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-4 p-4 pl-5 text-left transition hover:bg-white/[0.02]">
+      <div className="flex items-center">
+      {canEdit && (
+        <label className="flex flex-none cursor-pointer items-center self-stretch pl-5 pr-1" title={locked ? "Avval muzdan chiqaring" : "Tanlash"}>
+          <input type="checkbox" checked={checked} disabled={locked} onChange={() => onCheck(s.id)} aria-label={`Arizani tanlash ${s.id}`} className="h-4 w-4 accent-rose-500 disabled:opacity-30" />
+        </label>
+      )}
+      <button onClick={() => setOpen((v) => !v)} className="flex min-w-0 flex-1 items-center gap-4 p-4 pl-4 text-left transition hover:bg-white/[0.02]">
         <div className="hidden flex-none -space-x-4 sm:flex">
           {items.slice(0, 3).map((it, i) => (
             <Thumb key={i} it={it} className="h-12 w-16 bg-panel" />
@@ -193,6 +200,7 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin }) {
         </div>
         <Svg d={Icon.chevron} className={`h-4 w-4 flex-none text-muted transition ${open ? 'rotate-180' : ''}`} />
       </button>
+      </div>
 
       {open && (
         <div className="border-t border-line p-4 pl-5">
@@ -305,6 +313,13 @@ export default function AdminSells() {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [skin, setSkin] = useState(null); // { it, sell }
+  const [picked, setPicked] = useState(() => new Set()); // o'chirish uchun tanlanganlar
+  const togglePick = (id) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
 
   const load = useCallback(() => {
     setErr('');
@@ -355,6 +370,34 @@ export default function AdminSells() {
     );
   }, [sells, filter, q]);
 
+  // faqat ekranda ko'rinib turganlari o'chiriladi (filtr o'zgarsa, yashiringan tanlov hisoblanmaydi)
+  const pickable = shown.filter((s) => !(s.credited?.frozen && !s.released));
+  const selected = pickable.filter((s) => picked.has(s.id));
+  const allPicked = pickable.length > 0 && selected.length === pickable.length;
+
+  async function removeSelected() {
+    const open = selected.filter((s) => s.status === 'new' || s.status === 'accepted').length;
+    const warn = open ? `\nShulardan ${open} tasi hali yakunlanmagan.` : '';
+    if (!(await ask(`${selected.length} ta ariza butunlay o'chirilsinmi?${warn}\nQaytarib bo'lmaydi. Foydalanuvchiga xabar bormaydi.`, { ok: "O'chirish", danger: true }))) return;
+    setBusy(true);
+    try {
+      const r = await fetch('/api/admin/sells', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: selected.map((s) => s.id) }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'failed');
+      const gone = new Set(d.deleted);
+      setSells((list) => list.filter((s) => !gone.has(s.id)));
+      setPicked(new Set());
+    } catch (e) {
+      notice(`Xato: ${e.message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const unpaid = (sells || []).filter((s) => s.status === 'new' || s.status === 'accepted').reduce((a, s) => a + (s.sumUzs || 0), 0);
   const paidSum = (sells || []).filter((s) => s.status === 'paid').reduce((a, s) => a + (s.sumUzs || 0), 0);
 
@@ -397,6 +440,20 @@ export default function AdminSells() {
         </button>
       </div>
 
+      {canEdit && pickable.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 pl-5">
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-white/80">
+            <input type="checkbox" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(pickable.map((s) => s.id)))} className="h-4 w-4 accent-rose-500" />
+            Hammasini tanlash
+          </label>
+          {selected.length > 0 && (
+            <button disabled={busy} onClick={removeSelected} className="ml-auto rounded-xl border border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-300 transition hover:bg-rose-400/10 disabled:opacity-50">
+              O'chirish ({selected.length})
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="mt-4 space-y-3">
         {err && <p className="text-sm text-rose-400">{err}</p>}
         {!sells && !err && <div className="h-24 animate-pulse rounded-2xl bg-white/5" />}
@@ -406,7 +463,7 @@ export default function AdminSells() {
           </div>
         )}
         {shown.map((s) => (
-          <SellCard key={s.id} s={s} canEdit={canEdit} onUpdate={onUpdate} busy={busy} onSkin={(it, sell) => setSkin({ it, sell })} />
+          <SellCard key={s.id} s={s} canEdit={canEdit} onUpdate={onUpdate} busy={busy} onSkin={(it, sell) => setSkin({ it, sell })} checked={picked.has(s.id)} onCheck={togglePick} />
         ))}
       </div>
 

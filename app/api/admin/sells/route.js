@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { canViewStats, currentAdmin, isAdmin } from '@/lib/adminAuth';
-import { listSells, getSell, updateSell, SELL_STATUSES } from '@/lib/sellStore';
+import { listSells, getSell, updateSell, deleteSells, SELL_STATUSES } from '@/lib/sellStore';
 import { creditWallet, debitWallet } from '@/lib/walletStore';
 import { frozenKey } from '@/lib/settle';
 import { autoReply, SELL_STATUS_TEXT } from '@/lib/autoReply';
@@ -71,6 +71,19 @@ export async function PATCH(req) {
     const note_ = status === 'paid' && patch.credited ? SELL_STATUS_TEXT.frozen : SELL_STATUS_TEXT[status];
     if (note_ && status !== sell.status) await autoReply({ steamid: sell.steamid, name: sell.name }, note_(sell.id), 'status');
     return NextResponse.json({ ok: true, sell: updated });
+  } catch (e) {
+    return NextResponse.json({ error: 'failed' }, { status: 500 });
+  }
+}
+
+// DELETE /api/admin/sells  { ids: [] } — arizalarni butunlay o'chirish (faqat to'liq admin).
+// Foydalanuvchiga hech qanday xabar yuborilmaydi; balansga tegilmaydi.
+export async function DELETE(req) {
+  if (!isAdmin()) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+  try {
+    const { ids } = await req.json();
+    if (!Array.isArray(ids) || !ids.length || ids.length > 500) return NextResponse.json({ error: 'invalid' }, { status: 400 });
+    return NextResponse.json({ ok: true, ...(await deleteSells(ids.map(String))) });
   } catch (e) {
     return NextResponse.json({ error: 'failed' }, { status: 500 });
   }
