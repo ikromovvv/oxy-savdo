@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatPrice } from '@/lib/products';
 import { Icon, Svg } from './ui';
 import { ask, notice } from '@/lib/dialog';
+import Check from './Check';
 
 const STATUS = {
   new: { label: 'Yangi ariza', cls: 'border-amber-400/40 bg-amber-400/10 text-amber-300', dot: 'bg-amber-400' },
@@ -173,7 +174,7 @@ function SellCard({ s, canEdit, onUpdate, busy, onSkin, checked, onCheck }) {
       <div className="flex items-center">
       {canEdit && (
         <label className="flex flex-none cursor-pointer items-center self-stretch pl-5 pr-1" title={locked ? "Avval muzdan chiqaring" : "Tanlash"}>
-          <input type="checkbox" checked={checked} disabled={locked} onChange={() => onCheck(s.id)} aria-label={`Arizani tanlash ${s.id}`} className="h-4 w-4 accent-rose-500 disabled:opacity-30" />
+          <Check checked={checked} disabled={locked} onChange={() => onCheck(s.id)} label={`Arizani tanlash ${s.id}`} />
         </label>
       )}
       <button onClick={() => setOpen((v) => !v)} className="flex min-w-0 flex-1 items-center gap-4 p-4 pl-4 text-left transition hover:bg-white/[0.02]">
@@ -443,7 +444,7 @@ export default function AdminSells() {
       {canEdit && pickable.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-3 pl-5">
           <label className="flex cursor-pointer items-center gap-2 text-sm text-white/80">
-            <input type="checkbox" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(pickable.map((s) => s.id)))} className="h-4 w-4 accent-rose-500" />
+            <Check checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(pickable.map((s) => s.id)))} label="Hammasini tanlash" />
             Hammasini tanlash
           </label>
           {selected.length > 0 && (

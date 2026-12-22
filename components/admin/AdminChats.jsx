@@ -9,6 +9,27 @@ import AdminAutoReply from './AdminAutoReply';
 import { dayLabel, newDay } from '@/lib/chatDays';
 import { ask } from '@/lib/dialog';
 import CopyText from '@/components/CopyText';
+import Check from './Check';
+
+const toggle = (set, id) => {
+  const n = new Set(set);
+  n.has(id) ? n.delete(id) : n.add(id);
+  return n;
+};
+
+// tanlash rejimidagi pastki panel
+function PickBar({ count, all, onAll, onDelete, onCancel, busy }) {
+  return (
+    <div className="flex flex-none flex-wrap items-center gap-2 border-t border-line bg-white/[0.03] p-3">
+      <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-white/80">
+        <Check checked={all} onChange={onAll} label="Hammasini tanlash" />
+        {count ? `${count} ta tanlandi` : 'Hammasi'}
+      </label>
+      <button type="button" onClick={onCancel} className="ml-auto rounded-xl border border-line px-3 py-2 text-xs font-medium text-white/80 hover:bg-white/10">Bekor</button>
+      <button type="button" disabled={!count || busy} onClick={onDelete} className="rounded-xl bg-rose-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-400 disabled:opacity-40">O'chirish</button>
+    </div>
+  );
+}
 
 const timeOf = (ts) => {
   try {
@@ -46,6 +67,10 @@ export default function AdminChats({ onGo }) {
   const [autoOpen, setAutoOpen] = useState(false); // avto javoblar oynasi
   const [skinsRef, setSkinsRef] = useState(null); // katalog oynasi ochilgan buyurtma
   const closeSkins = useCallback(() => setSkinsRef(null), []);
+  const [picked, setPicked] = useState(null); // tanlangan suhbatlar (null — rejim o'chiq)
+  const [marked, setMarked] = useState(null); // tanlangan xabarlar
+  const [deleting, setDeleting] = useState(false);
+  useEffect(() => setMarked(null), [active]);
   const lastAt = useRef(0);
   const listRef = useRef(null);
   const activeRef = useRef(null);
@@ -174,6 +199,34 @@ export default function AdminChats({ onGo }) {
     loadThreads();
   }
 
+  async function bulkDelete(body) {
+    setDeleting(true);
+    setErr('');
+    const r = await fetch('/api/admin/chats', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    setDeleting(false);
+    if (!r?.ok) setErr("O'chirib bo'lmadi");
+    return Boolean(r?.ok);
+  }
+
+  async function removeThreads() {
+    const ids = shown.map((t) => t.steamid).filter((id) => picked.has(id));
+    if (!(await ask(`${ids.length} ta suhbat butunlay o'chirilsinmi?\nHamma xabarlari mijoz tomonida ham yo'qoladi. Qaytarib bo'lmaydi.`, { ok: "O'chirish", danger: true }))) return;
+    if (!(await bulkDelete({ steamids: ids }))) return;
+    if (ids.includes(active)) setActive(null);
+    setPicked(null);
+    loadThreads();
+  }
+
+  async function removeMarked() {
+    const ids = messages.map((m) => m.id).filter((id) => marked.has(id));
+    if (!(await ask(`${ids.length} ta xabar butunlay o'chirilsinmi?\nMijoz tomonida ham yo'qoladi.`, { ok: "O'chirish", danger: true }))) return;
+    if (!(await bulkDelete({ steamid: active, ids }))) return;
+    const gone = new Set(ids);
+    setMessages((prev) => prev.filter((m) => !gone.has(m.id)));
+    setMarked(null);
+    loadThreads();
+  }
+
   const cur = (threads || []).find((t) => t.steamid === active);
   const opened = Boolean(cur) && !autoOpen;
   const bodyRef = useRef(null);
@@ -197,12 +250,17 @@ export default function AdminChats({ onGo }) {
       {/* suhbatlar ro'yxati */}
       <div className={`flex min-h-0 flex-col border-line md:border-r ${active || autoOpen ? 'hidden md:flex' : 'flex'}`}>
         <div className="space-y-2 border-b border-line p-3">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Qidirish: ism, SteamID, xabar"
-            className="w-full rounded-xl border border-line bg-white/5 px-3 py-2 text-base outline-none focus:border-white/30 md:text-sm"
-          />
+          <div className="flex gap-2">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Qidirish: ism, SteamID, xabar"
+              className="min-w-0 flex-1 rounded-xl border border-line bg-white/5 px-3 py-2 text-base outline-none focus:border-white/30 md:text-sm"
+            />
+            <button type="button" onClick={() => setPicked((p) => (p ? null : new Set()))} className={`flex-none rounded-xl border px-3 text-xs font-medium ${picked ? 'border-white bg-white text-ink' : 'border-line text-white/80 hover:bg-white/10'}`}>
+              Tanlash
+            </button>
+          </div>
           <div className="flex gap-1.5 text-[11px] font-semibold">
             <button type="button" onClick={() => setOnlyWaiting(false)} className={`rounded-full px-2.5 py-1 ${onlyWaiting ? 'bg-white/10 text-muted' : 'bg-white text-ink'}`}>
               {threads ? `Hammasi (${threads.length})` : 'Yuklanmoqda…'}
@@ -222,11 +280,14 @@ export default function AdminChats({ onGo }) {
             <button
               key={t.steamid}
               onClick={() => {
+                if (picked) return setPicked((p) => toggle(p, t.steamid));
                 setAutoOpen(false);
                 setActive(t.steamid);
               }}
-              className={`flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left transition hover:bg-white/[0.04] ${active === t.steamid ? 'bg-white/[0.07]' : ''}`}
+              aria-pressed={picked ? picked.has(t.steamid) : undefined}
+              className={`flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left transition hover:bg-white/[0.04] ${picked?.has(t.steamid) ? 'bg-rose-500/10' : active === t.steamid ? 'bg-white/[0.07]' : ''}`}
             >
+              {picked && <Check checked={picked.has(t.steamid)} onChange={() => {}} label={t.name || t.steamid} className="pointer-events-none" />}
               <Avatar t={t} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
@@ -244,6 +305,16 @@ export default function AdminChats({ onGo }) {
             </button>
           ))}
         </div>
+        {picked && (
+          <PickBar
+            count={shown.filter((t) => picked.has(t.steamid)).length}
+            all={shown.length > 0 && shown.every((t) => picked.has(t.steamid))}
+            onAll={() => setPicked(shown.every((t) => picked.has(t.steamid)) ? new Set() : new Set(shown.map((t) => t.steamid)))}
+            onDelete={removeThreads}
+            onCancel={() => setPicked(null)}
+            busy={deleting}
+          />
+        )}
       </div>
 
       {/* suhbat */}
@@ -271,6 +342,9 @@ export default function AdminChats({ onGo }) {
                 <div className="truncate text-sm font-semibold">{cur.name || cur.steamid}</div>
                 <a href={`https://steamcommunity.com/profiles/${cur.steamid}`} target="_blank" rel="noreferrer" className="text-[11px] text-accent hover:underline">Steam profil ↗</a>
               </div>
+              <button type="button" onClick={() => setMarked((m) => (m ? null : new Set()))} className={`rounded-xl border px-3 py-1.5 text-xs font-medium ${marked ? 'border-white bg-white text-ink' : 'border-line text-white/80 hover:bg-white/10'}`}>
+                Tanlash
+              </button>
               {cur.hasSell && (
                 <button onClick={() => onGo?.('sells')} className="rounded-xl border border-emerald-400/40 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-400/10"><span className="sm:hidden">Arizalar</span><span className="hidden sm:inline">Sotish arizalari</span></button>
               )}
@@ -287,6 +361,12 @@ export default function AdminChats({ onGo }) {
               {messages.map((m, i) => (
                 <Fragment key={m.id}>
                 {newDay(messages, i) && <div className="py-1 text-center"><span className="rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/70">{dayLabel(m.at)}</span></div>}
+                <div
+                  onClick={marked ? () => setMarked((s) => toggle(s, m.id)) : undefined}
+                  className={marked ? `flex cursor-pointer items-center gap-3 rounded-2xl px-2 py-1 transition ${marked.has(m.id) ? 'bg-rose-500/10' : 'hover:bg-white/[0.04]'}` : undefined}
+                >
+                {marked && <Check checked={marked.has(m.id)} onChange={() => {}} label="Xabarni tanlash" className="pointer-events-none" />}
+                <div className={marked ? 'pointer-events-none min-w-0 flex-1' : undefined}>
                 {m.from === 'system' ? (
                   <div className="mx-auto max-w-[90%] rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100">
                     {m.kind === 'order' && m.ref ? (
@@ -331,12 +411,25 @@ export default function AdminChats({ onGo }) {
                     </div>
                   </div>
                 )}
+                </div>
+                </div>
                 </Fragment>
               ))}
               </div>
             </div>
 
             {err && <p className="px-4 pb-1 text-xs text-rose-400">{err}</p>}
+            {marked ? (
+              <PickBar
+                count={messages.filter((m) => marked.has(m.id)).length}
+                all={messages.length > 0 && messages.every((m) => marked.has(m.id))}
+                onAll={() => setMarked(messages.every((m) => marked.has(m.id)) ? new Set() : new Set(messages.map((m) => m.id)))}
+                onDelete={removeMarked}
+                onCancel={() => setMarked(null)}
+                busy={deleting}
+              />
+            ) : (
+              <>
               <div className="flex flex-none gap-1.5 overflow-x-auto border-t border-line px-3 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {quick.map((r) => (
                   <button key={r.id} type="button" title={r.text} onClick={() => setText(r.text)} className="max-w-[220px] flex-none truncate rounded-full border border-line px-3 py-1 text-xs text-white/80 hover:bg-white/10">
@@ -405,6 +498,8 @@ export default function AdminChats({ onGo }) {
               />
               <button type="submit" disabled={sending || !text.trim()} className="btn-primary text-sm disabled:opacity-40">Yuborish</button>
             </form>
+              </>
+            )}
           </>
         )}
       </div>

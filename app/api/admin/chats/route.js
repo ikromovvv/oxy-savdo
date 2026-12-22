@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/adminAuth';
-import { addMessage, deleteMessage, getMessages, listThreads, MAX_TEXT } from '@/lib/chatStore';
+import { addMessage, deleteMessage, deleteMessages, deleteThreads, getMessages, listThreads, MAX_TEXT } from '@/lib/chatStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +30,17 @@ export async function GET(req) {
 export async function DELETE(req) {
   if (!isAdmin()) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   const q = new URL(req.url).searchParams;
+  // tanlab o'chirish: { steamids: [] } — suhbatlar, yoki { steamid, ids: [] } — xabarlar
+  if (!q.get('steamid')) {
+    const body = await req.json().catch(() => ({}));
+    if (Array.isArray(body.steamids) && body.steamids.length && body.steamids.length <= 200) {
+      return NextResponse.json({ ok: true, deleted: await deleteThreads(body.steamids.map(String)) });
+    }
+    if (Array.isArray(body.ids) && body.ids.length && body.ids.length <= 300) {
+      return NextResponse.json({ ok: true, count: await deleteMessages(String(body.steamid), body.ids.map(String)) });
+    }
+    return NextResponse.json({ error: 'invalid' }, { status: 400 });
+  }
   const ok = await deleteMessage(String(q.get('steamid')), q.get('id'));
   return NextResponse.json({ ok }, { status: ok ? 200 : 404 });
 }
