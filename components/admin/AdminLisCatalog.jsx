@@ -16,6 +16,7 @@ const RARITIES = ['Consumer Grade', 'Industrial Grade', 'Mil-Spec Grade', 'Restr
 const TYPES = [
   ['rifle', 'Vintovkalar'], ['sniper', 'Snayperkalar'], ['pistol', 'Pistoletlar'], ['smg', 'SMG'],
   ['heavy', "Og'ir qurol"], ['knife', 'Pichoqlar'], ['gloves', "Qo'lqoplar"], ['agent', 'Agentlar'],
+  ['sticker', 'Stikerlar'], ['patch', 'Nashivkalar'], ['graffiti', 'Graffitilar'], ['music', 'Musiqa kitlari'], ['charm', 'Brelokalar'], ['case', 'Keys va kapsulalar'], ['other', 'Boshqa'],
 ];
 const STEAM_IMG = /steamstatic\.com\/economy\/image\//;
 const TRADE_KEY = 'oxy:adminTradeUrl';

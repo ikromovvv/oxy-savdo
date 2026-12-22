@@ -3,6 +3,7 @@ import { currentFullAdmin } from '@/lib/adminAuth';
 import { fetchLisShortList } from '@/lib/lisCatalog';
 import { queryLisList } from '@/lib/lisAdminCatalog';
 import { getSkinMeta } from '@/lib/skinImages';
+import { getExtraMeta } from '@/lib/extraImages';
 import { getFavorites } from '@/lib/lisFavorites';
 import { sellPrice } from '@/lib/pricing';
 import { getPriceOverrides } from '@/lib/priceOverrides';
@@ -47,7 +48,11 @@ export async function GET(req) {
     const res = queryLisList(list, filters, { rarityOf });
 
     // faqat sahifadagi kartalar uchun rasm / rariteti
+    const GEAR = new Set(['rifle', 'sniper', 'pistol', 'smg', 'heavy', 'knife', 'gloves', 'agent']);
     const meta = await getSkinMeta([...new Set(res.items.map((i) => i.baseName))]).catch(() => ({}));
+    // skin bo'lmagan buyumlar (stiker, musiqa kiti, keys ...) rasmi
+    const missing = [...new Set(res.items.filter((i) => !meta[i.baseName]?.image && !(GEAR.has(i.weaponType) && i.weaponType !== 'agent')).map((i) => i.baseName))];
+    if (missing.length) Object.assign(meta, await getExtraMeta(missing).catch(() => ({})));
     // saytdagi (mijoz ko'radigan) narx — faqat qulfsiz nusxa sotiladi
     const ov = await getPriceOverrides().catch(() => ({}));
     const items = res.items.map((i) => {

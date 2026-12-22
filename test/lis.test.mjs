@@ -385,12 +385,12 @@ const SHORT = [
   { name: 'MP9 | Hot Rod (Factory New)', price: 0, unlocked_price: null, url: 'x', count: 4 },
 ];
 
-test('katalog: stiker va narxsiz nomlar tushmaydi; matched = nusxalar soni, qiymat = narx * soni', () => {
+test('katalog: stiker ham kiradi, narxsiz nomlar tushmaydi; matched = nusxalar soni, qiymat = narx * soni', () => {
   const r = queryLisList(SHORT, {});
-  assert.equal(r.total, 4); // AK x2, Howl, Karambit
-  assert.equal(r.matched, 10 + 3 + 2 + 5);
-  assert.equal(r.value, 25 * 10 + 40 * 3 + 9500 * 2 + 720 * 5);
-  assert.deepEqual(r.weaponCounts, { rifle: 15, knife: 5 });
+  assert.equal(r.total, 5); // AK x2, Howl, Karambit, stiker
+  assert.equal(r.matched, 10 + 3 + 2 + 5 + 99);
+  assert.equal(r.value, 25 * 10 + 40 * 3 + 9500 * 2 + 720 * 5 + 1 * 99);
+  assert.deepEqual(r.weaponCounts, { rifle: 15, knife: 5, sticker: 99 });
 });
 
 test('katalog: filtrlar (qurol turi, wear, narx, mavjudlik, qidiruv) va saralash', () => {
@@ -398,11 +398,11 @@ test('katalog: filtrlar (qurol turi, wear, narx, mavjudlik, qidiruv) va saralash
   assert.equal(queryLisList(SHORT, { wear: 'Factory New' }).total, 2);
   assert.equal(queryLisList(SHORT, { priceFrom: 100, priceTo: 1000 }).total, 1);
   assert.equal(queryLisList(SHORT, { availability: 'locked' }).items[0].name, 'AK-47 | Redline (Minimal Wear)');
-  assert.equal(queryLisList(SHORT, { availability: 'unlocked' }).total, 3);
+  assert.equal(queryLisList(SHORT, { availability: 'unlocked' }).total, 4);
   assert.equal(queryLisList(SHORT, { query: 'howl' }).total, 1);
   const asc = queryLisList(SHORT, { sort: 'price_asc' }).items.map((i) => i.price);
   assert.deepEqual(asc, [...asc].sort((a, b) => a - b));
-  assert.equal(queryLisList(SHORT, { sort: 'count_desc' }).items[0].count, 10);
+  assert.equal(queryLisList(SHORT, { sort: 'count_desc', weaponType: 'rifle' }).items[0].count, 10);
 });
 
 test('katalog: kategoriya sonlari qurol turi filtridan tashqari; rariteti filtri', () => {
