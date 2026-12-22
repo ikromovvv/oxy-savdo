@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
 import { payoutPercents, payoutPrice, SELL_MIN_UZS } from '@/lib/sellPricing';
 import { createSell, listSells, updateSell } from '@/lib/sellStore';
+import { notifyBotAdmins } from '@/lib/adminNotify';
 import { getInventoryWithPrices } from '@/lib/steamInventory';
 import { addMessage } from '@/lib/chatStore';
 import { parseTradeUrl } from '@/lib/steamTrade';
@@ -145,7 +146,7 @@ export async function POST(req) {
     }
 
     const lines = priced
-      .map((i) => `• ${i.name}${i.exterior ? ` (${i.exterior})` : ''} — ${som(i.offer)} (bozor ${som(i.market)})`)
+      .map((i) => `• ${i.name}${i.exterior && !i.name.includes(`(${i.exterior})`) ? ` (${i.exterior})` : ''} — ${som(i.offer)} (bozor ${som(i.market)})`)
       .join('\n');
 
     const text =
@@ -176,6 +177,7 @@ export async function POST(req) {
     } else {
       console.log('[SELL]\n' + text);
     }
+    await notifyBotAdmins(text);
     await updateSell(sell.id, { telegram }, 'system').catch(() => {});
 
     return NextResponse.json({ ok: true, id: sell.id });
