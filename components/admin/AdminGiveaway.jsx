@@ -3,21 +3,16 @@
 // Rozigrish: post joylash, ishtirokchilar, g'olib tanlash — hammasi shu sahifadan
 import { useCallback, useEffect, useState } from 'react';
 import { ask, notice } from '@/lib/dialog';
-import { Field } from './Form';
+import RafflePostEditor from './RafflePostEditor';
 import { Icon, Svg, inputCls } from './ui';
 
 const who = (e) => (e.tgUsername ? `@${e.tgUsername}` : e.tgName || `ID ${e.tgId}`);
 const when = (ts) => (ts ? new Date(ts).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
-const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
-// "2026-12-30T20:00" (datetime-local) -> "30-dekabr, 20:00"
-const dateText = (v) => {
-  const d = new Date(v);
-  return v && !Number.isNaN(d.getTime()) ? `${d.getDate()}-${MONTHS[d.getMonth()]}, ${v.slice(11, 16)}` : '';
-};
 const ERRORS = {
   no_eligible: "Ikkala shartni bajargan (va hali yutmagan) ishtirokchi yo'q.",
   bad_photo: 'Rasm JPG, PNG yoki WebP bo\'lsin, 4 MB gacha.',
-  bad_text: "Matn bo'sh yoki juda uzun.",
+  bad_text: "Sarlavha bo'sh yoki post juda uzun.",
+  no_owner: "Avval botda /start bosing (ikromovvvl akkauntidan).",
   giveaway_not_configured: "Bot sozlanmagan (Vercel'da GIVEAWAY_BOT_TOKEN).",
   unauthorized: 'Qaytadan admin panelga kiring.',
 };
@@ -41,12 +36,6 @@ export default function AdminGiveaway() {
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [prize, setPrize] = useState('');
-  const [info, setInfo] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [photo, setPhoto] = useState(null);
-  const [preview, setPreview] = useState('');
   const [count, setCount] = useState(1);
   const [q, setQ] = useState('');
   const [target, setTarget] = useState(null); // yutuq yuboriladigan ishtirokchi
@@ -66,16 +55,6 @@ export default function AdminGiveaway() {
     const id = setInterval(load, 15000);
     return () => clearInterval(id);
   }, [load]);
-  useEffect(() => {
-    if (!photo) return setPreview('');
-    const url = URL.createObjectURL(photo);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
-
-  const text = [prize.trim() && `🎁 ROZIGRISH! Sovg'a: ${prize.trim()}`, info.trim(), [from && `🗓 Boshlanishi: ${dateText(from)}`, to && `⏰ Yakuni: ${dateText(to)}`].filter(Boolean).join('\n')].filter(Boolean).join('\n\n');
-  const limit = data ? (photo ? data.limits.photo : data.limits.text) : 900;
-
   async function call(init) {
     setBusy(true);
     try {
@@ -96,19 +75,16 @@ export default function AdminGiveaway() {
   }
   const json = (body) => call({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
-  async function publish() {
-    if (!(await ask(`Post ${data.channel.label} kanaliga HOZIR chiqadi. Joylansinmi?`, { ok: 'Joylash' }))) return;
+  // test=true — kanalga emas, faqat o'zingizga
+  async function publish(post, photo, test) {
+    if (!test && !(await ask(`Post ${data.channel.label} kanaliga HOZIR chiqadi. Joylansinmi?`, { ok: 'Joylash' }))) return false;
     const form = new FormData();
-    form.append('text', text);
+    form.append('post', JSON.stringify(post));
     if (photo) form.append('photo', photo);
-    if (await call({ body: form })) {
-      notice("Post kanalga joylandi ✓");
-      setPrize('');
-      setInfo('');
-      setFrom('');
-      setTo('');
-      setPhoto(null);
-    }
+    if (test) form.append('test', '1');
+    if (!(await call({ body: form }))) return false;
+    notice(test ? 'Namuna botga, shaxsiy chatingizga yuborildi ✓' : 'Post kanalga joylandi ✓');
+    return true;
   }
 
   async function draw() {
@@ -135,7 +111,6 @@ export default function AdminGiveaway() {
   if (err && !data) return <p className="text-sm text-rose-400">{err}</p>;
   if (!data) return <div className="h-40 animate-pulse rounded-2xl bg-white/5" />;
 
-  const badDates = Boolean(from && to && to <= from);
   const t = q.trim().toLowerCase();
   const list = data.entries.filter((e) => !t || `${e.tgUsername} ${e.tgName} ${e.steamName}`.toLowerCase().includes(t));
 
@@ -156,38 +131,8 @@ export default function AdminGiveaway() {
         ))}
       </div>
 
-      <Step n="1" title="Kanalga post joylash" hint="Shartlar va «Qatnashish» tugmasi o'zi qo'shiladi">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-          <div className="space-y-3">
-            <Field label="Sovg'a" value={prize} onChange={setPrize} max={100} placeholder="★ Falchion Knife | Scorched" />
-            <Field label="Qo'shimcha matn (ixtiyoriy)" area value={info} onChange={setInfo} max={500} />
-            <div className="grid gap-3 sm:grid-cols-2">
-              {[['Boshlanishi', from, setFrom], ['Tugashi', to, setTo]].map(([label, value, set]) => (
-                <label key={label} className="block">
-                  <span className="mb-1 block text-xs font-semibold">{label} (ixtiyoriy)</span>
-                  <input type="datetime-local" value={value} onChange={(e) => set(e.target.value)} className={`${inputCls} [color-scheme:dark]`} />
-                </label>
-              ))}
-            </div>
-            <p className={`text-[11px] ${badDates ? 'text-rose-400' : 'text-muted'}`}>{badDates ? "Tugash vaqti boshlanishidan keyin bo'lishi kerak." : "Sanalar post matnida ko'rinadi. G'olibni o'zingiz tanlaysiz."}</p>
-            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-white/20 p-3 text-sm transition hover:border-white/50">
-              <Svg d={Icon.image} className="h-5 w-5 text-muted" />
-              <span className="min-w-0 flex-1 truncate">{photo ? photo.name : "Sovg'a rasmini yuklash (JPG/PNG, 4 MB gacha)"}</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { setPhoto(e.target.files?.[0] || null); e.target.value = ''; }} />
-            </label>
-            {photo && <button type="button" onClick={() => setPhoto(null)} className="text-[11px] text-rose-400 hover:underline">Rasmni olib tashlash</button>}
-          </div>
-          <div>
-            <div className="mb-2 text-xs font-semibold text-muted">Kanalda ko'rinishi</div>
-            <div className="overflow-hidden rounded-2xl bg-white/[0.06]">
-              {preview && <img src={preview} alt="" className="max-h-52 w-full object-cover" />}
-              <div className="whitespace-pre-line break-words p-3 text-xs leading-relaxed">{text || <span className="text-muted">Sovg'ani yozing…</span>}{text && <span className="text-muted">{'\n\n'}Shartlar: kanalga obuna + saytda Steam orqali kirish</span>}</div>
-              <div className="m-2 rounded-lg bg-white/10 py-2 text-center text-xs font-semibold">🎁 Qatnashish · {data.eligible}</div>
-            </div>
-          </div>
-        </div>
-        <button type="button" disabled={busy || !prize.trim() || badDates || text.length > limit} onClick={publish} className="btn-primary mt-4 text-sm disabled:opacity-40">Kanalga joylash</button>
-        {text.length > limit && <span className="ml-3 text-xs text-rose-400">Matn juda uzun: {text.length}/{limit}</span>}
+      <Step n="1" title="Kanalga post joylash" hint="Kartalarni tahrirlang, o'ngda Telegram'dagi ko'rinishi chiqadi">
+        <RafflePostEditor data={data} busy={busy} onSend={publish} />
       </Step>
 
       <Step n="2" title="G'olibni aniqlash" hint="Obunasi qayta tekshiriladi, natija kanalga e'lon qilinadi">

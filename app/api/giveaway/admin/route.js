@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/adminAuth';
-import { channelInfo, drawWinners, giveawayEnabled, postLimit, publishGiveaway, sendPrize } from '@/lib/giveawayBot';
+import { channelInfo, drawWinners, giveawayEnabled, postFits, publishGiveaway, sendPostPreview, sendPrize, statusText } from '@/lib/giveawayBot';
+import { composePost } from '@/lib/rafflePost';
 import { getEntry, isEligible, listEntries, listWinners, resetEntries } from '@/lib/giveawayStore';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,8 @@ export async function GET() {
   return NextResponse.json({
     configured: giveawayEnabled(),
     channel: channelInfo(),
-    limits: { photo: postLimit(true), text: postLimit(false) },
+    // botning /start javobi — ko'rinish uchun
+    samples: { before: statusText({ subscribed: true }), after: statusText({ subscribed: true, steamid: '1', joined: true }) },
     started: entries.length,
     eligible: entries.filter(isEligible).length,
     // ishtirokchilar birinchi
@@ -35,7 +37,7 @@ export async function GET() {
 
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 
-// POST multipart { text, photo? }                      — kanalga rozigrish posti
+// POST multipart { post (JSON), photo?, test? }         — kanalga post; test=1 bo'lsa faqat egaga namuna
 // POST json { action: 'draw', count }                   — g'olib(lar)ni tanlash va e'lon qilish
 // POST json { action: 'prize', tgId, skin }             — bitta ishtirokchiga yutuq xabari
 // POST json { action: 'reset' }                         — yangi rozigrish (ishtirok nolga tushadi)
@@ -45,12 +47,30 @@ export async function POST(req) {
   try {
     if ((req.headers.get('content-type') || '').startsWith('multipart/form-data')) {
       const form = await req.formData();
-      const text = String(form.get('text') || '').trim();
+      let post;
+      try {
+        post = JSON.parse(String(form.get('post') || ''));
+      } catch {
+        return bad('bad_text');
+      }
       const file = form.get('photo');
       const photo = file && typeof file !== 'string' && file.size ? file : null;
       if (photo && (!/^image\/(jpeg|png|webp)$/.test(photo.type) || photo.size > 4 * 1024 * 1024)) return bad('bad_photo');
-      if (!text || text.length > postLimit(Boolean(photo))) return bad('bad_text');
-      return NextResponse.json({ ok: true, messageId: await publishGiveaway({ text, photo }) });
+      const str = (v, n) => String(v || '').slice(0, n);
+      const data = {
+        title: str(post?.title, 100),
+        intro: str(post?.intro, 600),
+        rows: (Array.isArray(post?.rows) ? post.rows : []).slice(0, 10).map((r) => [str(r?.[0], 24), str(r?.[1], 80)]),
+        start: str(post?.start, 20),
+        end: str(post?.end, 20),
+        footer: str(post?.footer, 200),
+      };
+      const html = composePost(data);
+      if (!data.title.trim() || !postFits(html, Boolean(photo))) return bad('bad_text');
+      if (form.get('test')) {
+        return (await sendPostPreview({ html, photo })) ? NextResponse.json({ ok: true }) : bad('no_owner', 404);
+      }
+      return NextResponse.json({ ok: true, messageId: await publishGiveaway({ html, photo }) });
     }
     const body = await req.json().catch(() => ({}));
     if (body.action === 'draw') {
