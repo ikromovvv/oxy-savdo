@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/adminAuth';
-import { giveawayEnabled, isSubscribed, tgCall } from '@/lib/giveawayBot';
-import { isEligible, listEntries, listWinners, recordWinner, setSubscribed } from '@/lib/giveawayStore';
+import { channelInfo, drawWinners, giveawayEnabled, postLimit, publishGiveaway, sendPrize } from '@/lib/giveawayBot';
+import { getEntry, isEligible, listEntries, listWinners, resetEntries } from '@/lib/giveawayStore';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -16,45 +16,60 @@ const publicEntry = (e) => ({
   eligible: isEligible(e),
 });
 
-// GET — ishtirokchilar soni va g'oliblar (faqat admin)
+// GET — holat, ishtirokchilar va g'oliblar (faqat admin)
 export async function GET() {
   if (!isAdmin()) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   const entries = await listEntries();
+  const byId = new Map(entries.map((e) => [e.tgId, e]));
   return NextResponse.json({
     configured: giveawayEnabled(),
-    total: entries.length,
+    channel: channelInfo(),
+    limits: { photo: postLimit(true), text: postLimit(false) },
+    started: entries.length,
     eligible: entries.filter(isEligible).length,
-    entries: entries.slice(0, 200).map(publicEntry),
-    winners: await listWinners(),
+    // ishtirokchilar birinchi
+    entries: [...entries].sort((a, b) => isEligible(b) - isEligible(a)).slice(0, 500).map(publicEntry),
+    winners: (await listWinners()).map((w) => ({ ...w, tgUsername: byId.get(w.tgId)?.tgUsername || null, tgName: byId.get(w.tgId)?.tgName || null, steamName: byId.get(w.tgId)?.steamName || null })),
   });
 }
 
-// POST { action: 'draw' } — g'olibni tanlash. Tanlashdan oldin har bir nomzodning obunasi
-// QAYTA tekshiriladi (obunani bekor qilganlar chiqib ketadi).
+const bad = (error, status = 400) => NextResponse.json({ error }, { status });
+
+// POST multipart { text, photo? }                      — kanalga rozigrish posti
+// POST json { action: 'draw', count }                   — g'olib(lar)ni tanlash va e'lon qilish
+// POST json { action: 'prize', tgId, skin }             — bitta ishtirokchiga yutuq xabari
+// POST json { action: 'reset' }                         — yangi rozigrish (ishtirok nolga tushadi)
 export async function POST(req) {
-  if (!isAdmin()) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-  const body = await req.json().catch(() => ({}));
-  if (body.action !== 'draw') return NextResponse.json({ error: 'bad_action' }, { status: 400 });
-  if (!giveawayEnabled()) return NextResponse.json({ error: 'giveaway_not_configured' }, { status: 503 });
-
-  const candidates = (await listEntries()).filter((e) => e.steamid && e.joined);
-  const valid = [];
-  for (const e of candidates) {
-    let sub = e.subscribed;
-    try {
-      sub = await isSubscribed(e.tgId);
-      if (sub !== e.subscribed) await setSubscribed(e.tgId, sub);
-    } catch {
-      // tekshirib bo'lmasa — oxirgi ma'lum holat
+  if (!isAdmin()) return bad('unauthorized', 401);
+  if (!giveawayEnabled()) return bad('giveaway_not_configured', 503);
+  try {
+    if ((req.headers.get('content-type') || '').startsWith('multipart/form-data')) {
+      const form = await req.formData();
+      const text = String(form.get('text') || '').trim();
+      const file = form.get('photo');
+      const photo = file && typeof file !== 'string' && file.size ? file : null;
+      if (photo && (!/^image\/(jpeg|png|webp)$/.test(photo.type) || photo.size > 4 * 1024 * 1024)) return bad('bad_photo');
+      if (!text || text.length > postLimit(Boolean(photo))) return bad('bad_text');
+      return NextResponse.json({ ok: true, messageId: await publishGiveaway({ text, photo }) });
     }
-    if (sub) valid.push({ ...e, subscribed: true });
+    const body = await req.json().catch(() => ({}));
+    if (body.action === 'draw') {
+      const r = await drawWinners(body.count);
+      if (!r.winners.length) return bad('no_eligible', 409);
+      return NextResponse.json({ ok: true, winners: r.winners.map(publicEntry), pool: r.pool, announced: r.announced });
+    }
+    if (body.action === 'prize') {
+      const skin = String(body.skin || '').trim().slice(0, 200);
+      const entry = skin ? await getEntry(Number(body.tgId)) : null;
+      if (!entry) return bad('not_found', 404);
+      await sendPrize(entry, skin);
+      return NextResponse.json({ ok: true });
+    }
+    if (body.action === 'reset') return NextResponse.json({ ok: true, cleared: await resetEntries() });
+    return bad('bad_action');
+  } catch (e) {
+    console.error('[giveaway/admin]', e?.message || e);
+    // Telegram xatosi adminga ko'rsatiladi (masalan bot kanalda huquqsiz)
+    return NextResponse.json({ error: e?.message || 'failed' }, { status: 502 });
   }
-  if (!valid.length) return NextResponse.json({ error: 'no_eligible' }, { status: 409 });
-
-  const pick = valid[Math.floor(Math.random() * valid.length)];
-  await recordWinner({ tgId: pick.tgId, steamid: pick.steamid, note: `${valid.length} nomzoddan` });
-  if (body.notify) {
-    tgCall('sendMessage', { chat_id: pick.tgId, text: "🎉 Tabriklaymiz! Siz OXY SAVDO rozigrishida g'olib bo'ldingiz. Admin siz bilan bog'lanadi." }).catch(() => {});
-  }
-  return NextResponse.json({ ok: true, winner: publicEntry(pick), pool: valid.length });
 }
