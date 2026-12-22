@@ -9,6 +9,7 @@ import { useStore } from '@/components/StoreProvider';
 import SteamLoginGate from '@/components/SteamLoginGate';
 import Select from '@/components/Select';
 import { isValidTradeUrl } from '@/lib/steamTrade';
+import { SELL_MIN_UZS } from '@/lib/sellPricing';
 
 const EXTERIOR_SHORT = {
   'Factory New': 'FN',
@@ -103,6 +104,7 @@ export default function SotishPage() {
   const offer = (i) => Math.round((i.price || 0) * pct * 100) / 100;
   const total = selectedItems.reduce((s, i) => s + offer(i), 0);
   const uzs = (usd) => formatPrice(Math.round(usd * rate));
+  const tooSmall = Math.round(total * rate) < SELL_MIN_UZS;
 
   function toggle(it) {
     if (it.price == null) return;
@@ -381,6 +383,7 @@ export default function SotishPage() {
           </div>
 
           <form onSubmit={submit} className="flex flex-col gap-3">
+            <p className={`text-[11px] ${selectedItems.length && tooSmall ? 'text-amber-300' : 'text-muted'}`}>Minimal sotish summasi: {formatPrice(SELL_MIN_UZS)}</p>
             {step === 'err' && <p className="text-[11px] text-red-400">{tradeErr ? "Trade-link noto'g'ri yoki boshqa akkauntniki. O'z akkauntingizdagi linkni qo'ying." : dup ? "Tanlangan skinlardan biriga ariza allaqachon yuborilgan. Holati savatdagi «Faol savdolar»da." : t('sell_error')}</p>}
 
             <div>
@@ -392,7 +395,7 @@ export default function SotishPage() {
 
             <button
               type="submit"
-              disabled={!selectedItems.length || !isValidTradeUrl(tradeUrl) || step === 'sending'}
+              disabled={!selectedItems.length || tooSmall || !isValidTradeUrl(tradeUrl) || step === 'sending'}
               className="btn-primary w-full disabled:opacity-40"
             >
               {step === 'sending' ? t('sell_sending') : t('sell_submit')}
