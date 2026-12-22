@@ -1,9 +1,10 @@
 'use client';
 
-// "Pul ishlash" sahifasi kartalari va burchakdagi e'lonni tahrirlash
+// Kontent: "Pul ishlash" sahifasi, burchakdagi e'lon va Telegram bot adminlari
 import { useEffect, useState } from 'react';
-import { inputCls } from './ui';
+import { Icon, Svg } from './ui';
 import AdminTgBot from './AdminTgBot';
+import { Field, Intro, SaveBar, Switch } from './Form';
 
 const CHUNK = 512 * 1024;
 const EMPTY_CARD = { title: '', text: '', button: '', href: '', image: '', video: '' };
@@ -47,82 +48,174 @@ function Media({ value, onChange, setMsg }) {
     }
   };
   return (
-    <div className="flex flex-wrap items-center gap-3 text-xs">
-      {[['image', 'Rasm', 'image/*'], ['video', 'Video', 'video/mp4,video/webm']].map(([kind, label, accept]) => (
-        <span key={kind} className="flex items-center gap-2">
-          <label className="btn-ghost cursor-pointer text-xs">
-            {value[kind] ? `${label}ni almashtirish` : `${label} yuklash`}
+    <div className="grid grid-cols-2 gap-3">
+      {[['image', 'Rasm', 'image/*', 'JPG yoki PNG'], ['video', 'Video', 'video/mp4,video/webm', 'MP4, 15 MB gacha']].map(([kind, label, accept, note]) => (
+        <div key={kind}>
+          <label className="relative grid aspect-video cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-white/15 bg-white/[0.02] text-center transition hover:border-white/40 hover:bg-white/[0.05]">
+            {value[kind] ? (
+              kind === 'image' ? <img src={value[kind]} alt="" className="h-full w-full object-cover" /> : <video src={value[kind]} muted className="h-full w-full object-cover" />
+            ) : (
+              <span className="px-2">
+                <Svg d={kind === 'image' ? Icon.image : Icon.play} className="mx-auto h-5 w-5 text-muted" />
+                <span className="mt-1.5 block text-xs font-semibold">{label} yuklash</span>
+                <span className="block text-[10px] text-muted">{note}</span>
+              </span>
+            )}
             <input type="file" accept={accept} className="hidden" onChange={(e) => pick(e, kind)} />
           </label>
-          {value[kind] && <button type="button" onClick={() => onChange({ [kind]: '' })} className="text-rose-400 underline">olib tashlash</button>}
-        </span>
+          {value[kind] && <button type="button" onClick={() => onChange({ [kind]: '' })} className="mt-1.5 text-[11px] text-rose-400 hover:underline">{label}ni olib tashlash</button>}
+        </div>
       ))}
     </div>
   );
 }
 
+const TABS = [
+  ['earn', 'Pul ishlash', 'Sahifadagi matn va kartalar', Icon.wallet],
+  ['ad', "Burchakdagi e'lon", 'Kanalga chaqiruvchi oyna', Icon.image],
+  ['bot', 'Telegram bot', 'Adminlar ro\'yxati', Icon.users],
+];
+
 export default function AdminContent() {
+  const [tab, setTab] = useState('earn');
   const [earn, setEarn] = useState(null);
   const [ad, setAd] = useState(null);
+  const [saved, setSaved] = useState({}); // oxirgi saqlangan holat — o'zgarishni aniqlash uchun
   const [msg, setMsg] = useState('');
 
   useEffect(() => {
-    const get = (key) => fetch(`/api/content?key=${key}`, { cache: 'no-store' }).then((r) => r.json()).then((d) => d.data);
-    get('earn').then((d) => setEarn(d || { title: '', sub: '', cards: [] })).catch(() => {});
-    get('ad').then((d) => setAd(d || { enabled: true, title: '', text: '', href: '', image: '', video: '' })).catch(() => {});
+    const get = (key, fallback, set) =>
+      fetch(`/api/content?key=${key}`, { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => {
+          const data = d.data || fallback;
+          set(data);
+          setSaved((s) => ({ ...s, [key]: JSON.stringify(data) }));
+        })
+        .catch(() => setMsg("Yuklab bo'lmadi"));
+    get('earn', { title: '', sub: '', cards: [] }, setEarn);
+    get('ad', { enabled: true, title: '', text: '', href: '', image: '', video: '' }, setAd);
   }, []);
+  useEffect(() => setMsg(''), [tab]);
 
   async function save(key, data, set) {
     setMsg('Saqlanmoqda…');
     const r = await fetch('/api/admin/content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, data }) }).catch(() => null);
     if (!r?.ok) return setMsg("Saqlab bo'lmadi");
-    set((await r.json()).data);
+    const next = (await r.json()).data;
+    set(next);
+    setSaved((s) => ({ ...s, [key]: JSON.stringify(next) }));
     setMsg('Saqlandi ✓');
   }
 
-  if (!earn || !ad) return <p className="text-sm text-muted">Yuklanmoqda…</p>;
-  const card = (i, patch) => setEarn((e) => ({ ...e, cards: e.cards.map((c, n) => (n === i ? { ...c, ...patch } : c)) }));
-  const field = (value, onChange, placeholder, area) =>
-    area ? <textarea rows={3} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={inputCls} /> : <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={inputCls} />;
+  const card = (i, patch) => {
+    setMsg('');
+    setEarn((e) => ({ ...e, cards: e.cards.map((c, n) => (n === i ? { ...c, ...patch } : c)) }));
+  };
+  const editEarn = (patch) => {
+    setMsg('');
+    setEarn((e) => ({ ...e, ...patch }));
+  };
+  const editAd = (patch) => {
+    setMsg('');
+    setAd((a) => ({ ...a, ...patch }));
+  };
+  const move = (i, step) =>
+    setEarn((e) => {
+      const cards = [...e.cards];
+      [cards[i], cards[i + step]] = [cards[i + step], cards[i]];
+      return { ...e, cards };
+    });
 
   return (
-    <div className="space-y-8">
-      {msg && <p className="rounded-xl border border-line px-4 py-2 text-sm">{msg}</p>}
+    <div>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {TABS.map(([key, title, sub, icon]) => (
+          <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition ${tab === key ? 'border-white bg-white text-ink' : 'border-line bg-white/[0.02] hover:border-white/30'}`}>
+            <span className={`grid h-10 w-10 flex-none place-items-center rounded-xl ${tab === key ? 'bg-ink text-white' : 'bg-white/10'}`}>
+              <Svg d={icon} className="h-5 w-5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-bold">{title}</span>
+              <span className={`block truncate text-[11px] ${tab === key ? 'text-ink/60' : 'text-muted'}`}>{sub}</span>
+            </span>
+          </button>
+        ))}
+      </div>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">"Pul ishlash" sahifasi</h2>
-        <p className="text-xs text-muted">Karta qo'shmasangiz standart 3 ta karta turadi. Siz yozgan matn hamma tillarda bir xil ko'rinadi.</p>
-        {field(earn.title, (v) => setEarn({ ...earn, title: v }), 'Sahifa sarlavhasi')}
-        {field(earn.sub, (v) => setEarn({ ...earn, sub: v }), 'Sarlavha ostidagi matn', true)}
-        {earn.cards.map((c, i) => (
-          <div key={i} className="card space-y-2 p-4">
-            {field(c.title, (v) => card(i, { title: v }), 'Karta nomi')}
-            {field(c.text, (v) => card(i, { text: v }), 'Matn', true)}
-            {field(c.button, (v) => card(i, { button: v }), 'Tugma yozuvi')}
-            {field(c.href, (v) => card(i, { href: v }), 'Tugma havolasi (https://… yoki /sotish)')}
-            <Media value={c} onChange={(p) => card(i, p)} setMsg={setMsg} />
-            <button type="button" onClick={() => setEarn({ ...earn, cards: earn.cards.filter((_, n) => n !== i) })} className="text-xs text-rose-400 underline">Kartani o'chirish</button>
+      <div className="mt-6">
+        {tab === 'earn' && (!earn ? <p className="text-sm text-muted">{msg || 'Yuklanmoqda…'}</p> : (
+          <div className="space-y-4">
+            <Intro title={'"Pul ishlash" sahifasi'} text="Sahifaning sarlavhasi va ostidagi kartalar. Karta qo'shmasangiz, standart 3 ta karta turadi. Siz yozgan matn hamma tillarda bir xil ko'rinadi." href="/pul-ishlash" />
+
+            <div className="card space-y-4 p-4 sm:p-5">
+              <h3 className="text-sm font-bold">Sahifa boshi</h3>
+              <Field label="Sarlavha" value={earn.title} onChange={(v) => editEarn({ title: v })} max={80} placeholder="Masalan: Video ishlab pul ishlash" />
+              <Field label="Sarlavha ostidagi matn" area value={earn.sub} onChange={(v) => editEarn({ sub: v })} max={300} placeholder="Qisqacha tushuntirish" />
+            </div>
+
+            {earn.cards.map((c, i) => (
+              <div key={i} className="card p-4 sm:p-5">
+                <div className="mb-4 flex items-center gap-3">
+                  <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-white text-sm font-bold text-ink">{i + 1}</span>
+                  <h3 className="min-w-0 flex-1 truncate text-sm font-bold">{c.title || 'Yangi karta'}</h3>
+                  <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Yuqoriga" className="grid h-8 w-8 place-items-center rounded-lg border border-line disabled:opacity-30"><Svg d={Icon.chevron} className="h-4 w-4 rotate-180" /></button>
+                  <button type="button" disabled={i === earn.cards.length - 1} onClick={() => move(i, 1)} aria-label="Pastga" className="grid h-8 w-8 place-items-center rounded-lg border border-line disabled:opacity-30"><Svg d={Icon.chevron} className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => editEarn({ cards: earn.cards.filter((_, n) => n !== i) })} aria-label="Kartani o'chirish" className="grid h-8 w-8 place-items-center rounded-lg border border-rose-400/30 text-rose-300 hover:bg-rose-400/10"><Svg d={Icon.trash} className="h-4 w-4" /></button>
+                </div>
+                <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_300px]">
+                  <div className="space-y-3">
+                    <Field label="Karta nomi" value={c.title} onChange={(v) => card(i, { title: v })} max={80} />
+                    <Field label="Matn" area value={c.text} onChange={(v) => card(i, { text: v })} max={600} />
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Field label="Tugma yozuvi" value={c.button} onChange={(v) => card(i, { button: v })} max={40} placeholder="Boshlash" />
+                      <Field label="Tugma qayerga olib boradi" value={c.href} onChange={(v) => card(i, { href: v })} placeholder="https://… yoki /sotish" />
+                    </div>
+                  </div>
+                  <Media value={c} onChange={(p) => card(i, p)} setMsg={setMsg} />
+                </div>
+              </div>
+            ))}
+
+            <button type="button" onClick={() => editEarn({ cards: [...earn.cards, { ...EMPTY_CARD }] })} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 py-4 text-sm font-semibold text-white/80 transition hover:border-white/50 hover:text-white">
+              <Svg d={Icon.plus} className="h-4 w-4" /> Karta qo'shish
+            </button>
+            <SaveBar dirty={JSON.stringify(earn) !== saved.earn} msg={msg} onSave={() => save('earn', earn, setEarn)} />
           </div>
         ))}
-        <div className="flex gap-2">
-          <button type="button" onClick={() => setEarn({ ...earn, cards: [...earn.cards, { ...EMPTY_CARD }] })} className="btn-ghost text-sm">+ Karta qo'shish</button>
-          <button type="button" onClick={() => save('earn', earn, setEarn)} className="btn-primary text-sm">Saqlash</button>
+
+        {tab === 'ad' && (!ad ? <p className="text-sm text-muted">{msg || 'Yuklanmoqda…'}</p> : (
+          <div className="space-y-4">
+            <Intro title="Burchakdagi e'lon" text="Saytning burchagida chiqadigan kichik oyna. Odatda Telegram kanalga chaqirish uchun." href="/" />
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+              <div className="card space-y-4 p-4 sm:p-5">
+                <Switch checked={ad.enabled} onChange={(v) => editAd({ enabled: v })} label={ad.enabled ? "Saytda ko'rsatilmoqda" : "Saytda yashirilgan"} />
+                <Field label="Sarlavha" value={ad.title} onChange={(v) => editAd({ title: v })} max={80} />
+                <Field label="Matn" value={ad.text} onChange={(v) => editAd({ text: v })} max={160} />
+                <Field label="Kanal havolasi" value={ad.href} onChange={(v) => editAd({ href: v })} placeholder="https://t.me/…" hint="Oynani bosgan odam shu manzilga o'tadi" />
+                <Media value={ad} onChange={editAd} setMsg={setMsg} />
+              </div>
+              <div>
+                <div className="mb-2 text-xs font-semibold text-muted">Taxminiy ko'rinishi</div>
+                <div className={`card overflow-hidden p-0 transition ${ad.enabled ? '' : 'opacity-40'}`}>
+                  {ad.video ? <video src={ad.video} muted className="aspect-video w-full object-cover" /> : ad.image ? <img src={ad.image} alt="" className="aspect-video w-full object-cover" /> : <div className="grid aspect-video place-items-center bg-white/5"><Svg d={Icon.image} className="h-6 w-6 text-muted" /></div>}
+                  <div className="p-3">
+                    <div className="text-sm font-bold">{ad.title || 'Sarlavha'}</div>
+                    <div className="mt-0.5 text-xs text-muted">{ad.text || 'Matn shu yerda chiqadi'}</div>
+                  </div>
+                </div>
+                <p className="mt-2 text-[11px] leading-snug text-muted">Bo'sh qoldirilgan joylarga saytda standart matn chiqishi mumkin.</p>
+              </div>
+            </div>
+            <SaveBar dirty={JSON.stringify(ad) !== saved.ad} msg={msg} onSave={() => save('ad', ad, setAd)} />
+          </div>
+        ))}
+
+        {/* yozilganlar yo'qolmasligi uchun bo'lim yashiriladi, o'chirilmaydi */}
+        <div className={tab === 'bot' ? '' : 'hidden'}>
+          <AdminTgBot />
         </div>
-      </section>
-
-      <AdminTgBot />
-
-      <section className="card space-y-2 p-4">
-        <h2 className="text-lg font-semibold">Burchakdagi e'lon (Telegram kanal)</h2>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={ad.enabled} onChange={(e) => setAd({ ...ad, enabled: e.target.checked })} /> Saytda ko'rsatilsin
-        </label>
-        {field(ad.title, (v) => setAd({ ...ad, title: v }), 'Sarlavha')}
-        {field(ad.text, (v) => setAd({ ...ad, text: v }), 'Matn')}
-        {field(ad.href, (v) => setAd({ ...ad, href: v }), 'Kanal havolasi (https://t.me/…)')}
-        <Media value={ad} onChange={(p) => setAd((a) => ({ ...a, ...p }))} setMsg={setMsg} />
-        <button type="button" onClick={() => save('ad', ad, setAd)} className="btn-primary text-sm">Saqlash</button>
-      </section>
+      </div>
     </div>
   );
 }
