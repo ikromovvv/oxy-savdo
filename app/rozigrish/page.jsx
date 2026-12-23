@@ -2,7 +2,7 @@ import RozigrishClient from './client';
 
 export const metadata = {
   title: 'Rozigrish',
-  description: "OXY SAVDO rozigrishida qatnashing: kanalga obuna bo'ling va saytda Steam bilan kiring.",
+  description: "OXY SAVDO rozigrishida qatnashing: kanalga obuna bo'ling va botga /start yuboring.",
   alternates: { canonical: '/rozigrish' },
   robots: { index: false },
 };

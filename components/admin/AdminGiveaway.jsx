@@ -10,7 +10,7 @@ import { Icon, Svg, inputCls } from './ui';
 const who = (e) => (e.tgUsername ? `@${e.tgUsername}` : e.tgName || `ID ${e.tgId}`);
 const when = (ts) => (ts ? new Date(ts).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
 const ERRORS = {
-  no_eligible: "Ikkala shartni bajargan (va hali yutmagan) ishtirokchi yo'q.",
+  no_eligible: "Shartni bajargan (va hali yutmagan) ishtirokchi yo'q.",
   bad_photo: 'Rasm JPG, PNG yoki WebP bo\'lsin, 4 MB gacha.',
   bad_text: "Sarlavha bo'sh yoki post juda uzun.",
   no_owner: "Avval botda /start bosing (ikromovvvl akkauntidan).",
@@ -177,7 +177,7 @@ export default function AdminGiveaway() {
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{who(e)}</div>
                 <div className="truncate text-[11px] text-muted">
-                  {e.eligible ? 'Ishtirokchi' : [!e.subscribed && "obuna yo'q", !e.steamid && 'Steam ulanmagan'].filter(Boolean).join(' · ') || "Bu rozigrishga qo'shilmagan"}
+                  {e.eligible ? 'Ishtirokchi' : !e.subscribed ? "obuna yo'q" : "Bu rozigrishga qo'shilmagan"}
                   {e.steamName ? ` · ${e.steamName}` : ''}
                 </div>
               </div>

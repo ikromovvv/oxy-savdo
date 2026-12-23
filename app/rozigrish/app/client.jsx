@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, X, Gift, PartyPopper, Megaphone, Gamepad2, RefreshCw } from '@/components/icons';
+import { Check, X, Gift, PartyPopper, Megaphone, RefreshCw } from '@/components/icons';
 
 function Row({ ok, warn, children }) {
   return (
@@ -23,7 +23,6 @@ export default function MiniAppClient() {
   const [phase, setPhase] = useState('loading'); // loading | ready | outside | error
   const [st, setSt] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [linkErr, setLinkErr] = useState('');
   const tgRef = useRef(null);
 
   const check = useCallback(async () => {
@@ -59,21 +58,7 @@ export default function MiniAppClient() {
       } catch {
         /* Mini App tashqarisida */
       }
-      // Steam'dan qaytganda (?t=token): akkauntni Telegramga bog'laymiz, so'ng holatni tekshiramiz
-      const t = new URLSearchParams(window.location.search).get('t');
-      if (!t) return check();
-      fetch('/api/giveaway/link', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ t }),
-      })
-        .then((r) => r.json().catch(() => ({})))
-        .then((d) => {
-          if (d.error === 'steam_taken') setLinkErr("Bu Steam akkaunt boshqa Telegram akkauntga ulangan.");
-          else if (!d.ok) setLinkErr("Steam ulanmadi. Qayta urinib ko'ring.");
-        })
-        .catch(() => setLinkErr("Aloqa xatosi. Qayta urinib ko'ring."))
-        .finally(check);
+      check();
     };
     s.onerror = () => setPhase('error');
     document.head.appendChild(s);
@@ -107,14 +92,9 @@ export default function MiniAppClient() {
 
       {phase === 'ready' && st && (
         <div className="mt-6 space-y-3">
-          {linkErr && <p className="rounded-xl border border-rose-400/40 bg-rose-400/10 p-3 text-center text-sm text-rose-200">{linkErr}</p>}
           <Row ok={st.subscribed} warn={st.checkFailed}>
             {st.channelLabel} kanaliga obuna
             {st.checkFailed && <span className="block text-xs text-amber-300">Obunani tekshirib bo&apos;lmadi</span>}
-          </Row>
-          <Row ok={st.steam}>
-            Saytda Steam orqali kirish
-            {st.steamName && <span className="block text-xs text-muted">{st.steamName}</span>}
           </Row>
 
           {st.eligible ? (
@@ -129,17 +109,14 @@ export default function MiniAppClient() {
                   <Megaphone className="h-4 w-4" /> Kanalga o&apos;tish
                 </button>
               )}
-              {!st.steam && st.steamUrl && (
-                <button onClick={() => { window.location.href = st.steamUrl; }} className="btn-primary inline-flex w-full items-center justify-center gap-2">
-                  <Gamepad2 className="h-4 w-4" /> Saytda Steam bilan kirish
-                </button>
-              )}
               <button onClick={check} disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-4 py-3 text-sm font-medium disabled:opacity-50">
                 {busy ? 'Tekshirilmoqda...' : (<><RefreshCw className="h-4 w-4" /> Qayta tekshirish</>)}
               </button>
-              <p className="pt-1 text-center text-xs text-muted">Ikkala shart bajarilganda ishtirokchi bo&apos;lasiz.</p>
             </div>
           )}
+          <button onClick={() => open(st.siteUrl)} className="inline-flex w-full items-center justify-center rounded-xl border border-white/20 px-4 py-3 text-sm font-medium">
+            oxyshop.uz saytiga o&apos;tish
+          </button>
         </div>
       )}
     </section>

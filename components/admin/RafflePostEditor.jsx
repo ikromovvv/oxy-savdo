@@ -107,8 +107,8 @@ export default function RafflePostEditor({ data, busy, onSend }) {
     post: <Message html={html} image={image} buttons={[`🎁 Qatnashish · ${data.eligible}`, '🤖 Shartlarni tekshirish']} />,
     bot: (
       <div className="space-y-3">
-        <Message html={(bot.before || '').replace(/</g, '&lt;')} buttons={['🎮 Saytda Steam bilan kirish', '🔄 Qayta tekshirish']} />
-        <Message html={(bot.after || '').replace(/</g, '&lt;')} buttons={['🔄 Qayta tekshirish']} />
+        <Message html={(bot.before || '').replace(/</g, '&lt;')} buttons={['📢 Kanalga o‘tish', '🌐 oxyshop.uz', '🔄 Qayta tekshirish']} />
+        <Message html={(bot.after || '').replace(/</g, '&lt;')} buttons={['🌐 oxyshop.uz', '🔄 Qayta tekshirish']} />
       </div>
     ),
     result: <Message html={resultText([SAMPLE], data.eligible || 1)} buttons={["🛒 Skinlarni ko'rish"]} />,

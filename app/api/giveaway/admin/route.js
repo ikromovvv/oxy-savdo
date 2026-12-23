@@ -26,7 +26,7 @@ export async function GET() {
     configured: giveawayEnabled(),
     channel: channelInfo(),
     // botning /start javobi — ko'rinish uchun
-    samples: { before: statusText({ subscribed: true }), after: statusText({ subscribed: true, steamid: '1', joined: true }) },
+    samples: { before: statusText({ subscribed: false }), after: statusText({ subscribed: true, joined: true }) },
     started: entries.length,
     eligible: entries.filter(isEligible).length,
     // ishtirokchilar birinchi

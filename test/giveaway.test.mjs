@@ -21,19 +21,14 @@ const imp = (rel) => import(pathToFileURL(path.join(PROJECT, rel)).href);
 const store = await imp('lib/giveawayStore.js');
 const bot = await imp('lib/giveawayBot.js');
 
-test(`ishtirokchi faqat IKKALA shart bajarilganda qatnashadi`, async () => {
-  // 1) faqat obuna
-  let e = await store.upsertEntry({ tgId: 1001, username: 'ali', name: 'Ali', subscribed: true });
-  assert.equal(store.isEligible(e), false);
-  // 2) Steam ulandi -> endi qatnashadi
-  const r = await store.linkSteam({ tgId: 1001, username: 'ali', steamid: '76561198000000001', steamName: 'AliSteam' });
-  assert.equal(store.isEligible(r.entry), true);
-  // 3) obunani bekor qildi -> chiqib ketadi
+test(`ishtirokchi kanalga obuna bo'lsa qatnashadi, Steam shart emas`, async () => {
+  const e = await store.upsertEntry({ tgId: 1001, username: 'ali', name: 'Ali', subscribed: true });
+  assert.equal(store.isEligible(e), true);
   await store.setSubscribed(1001, false);
   assert.equal(store.isEligible(await store.getEntry(1001)), false);
 });
 
-test(`Steam ulangan, lekin obuna yo'q bo'lsa qatnashmaydi`, async () => {
+test(`obuna yo'q bo'lsa qatnashmaydi, Steam ulangan bo'lsa ham`, async () => {
   const r = await store.linkSteam({ tgId: 1002, steamid: '76561198000000002', steamName: 'Vali' });
   assert.equal(store.isEligible(r.entry), false);
 });
@@ -60,9 +55,10 @@ test(`havola tokeni: imzo, muddat va turi tekshiriladi`, async () => {
 });
 
 test(`holat matni: shartlar belgilanadi`, () => {
-  const none = bot.statusText({ subscribed: false, steamid: null });
+  const none = bot.statusText({ subscribed: false });
   assert.ok(none.includes('\u274C') && !none.includes('ishtirok etyapsiz'));
-  const full = bot.statusText({ subscribed: true, steamid: '1', joined: true });
+  const full = bot.statusText({ subscribed: true, joined: true });
+  assert.ok(!full.includes('Steam') && full.includes('oxyshop'));
   assert.ok(full.includes('ishtirok etyapsiz'));
 });
 
