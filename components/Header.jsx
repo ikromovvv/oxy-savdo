@@ -15,8 +15,18 @@ import { SHOW_BALANCE } from '@/lib/features';
 import { Lock, ShoppingCart, Wallet, Plus, ChevronDown, SteamIcon, Search, Globe, Check, X } from './icons';
 
 
+// Menyudagi hazil-qoida (faqat yozuv: hech narsa tekshirilmaydi)
+function FaceitNote({ text }) {
+  return (
+    <div className="mt-1 flex items-start gap-2 border-t border-line px-4 py-2.5 text-xs leading-snug text-amber-300">
+      <span aria-hidden>🚫</span>
+      <span>{text}</span>
+    </div>
+  );
+}
+
 // "Yana" ro'yxati: kam ishlatiladigan bo'limlar shu yerga tushadi (yangi bo'lim qo'shilsa, tepadagi menyu to'lib ketmaydi)
-function MoreMenu({ links, isActive, label }) {
+function MoreMenu({ links, isActive, label, note }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const pathname = usePathname();
@@ -63,6 +73,7 @@ function MoreMenu({ links, isActive, label }) {
               {l.label}
             </Link>
           ))}
+          <FaceitNote text={note} />
         </div>
       )}
     </div>
@@ -401,7 +412,7 @@ export default function Header() {
                   {l.label}
                 </Link>
               ))}
-              <MoreMenu links={moreLinks} isActive={isActive} label={t('nav_more')} />
+              <MoreMenu links={moreLinks} isActive={isActive} label={t('nav_more')} note={t('nav_faceit')} />
             </nav>
           </div>
 
@@ -561,6 +572,8 @@ export default function Header() {
                 </span>
               )}
             </Link>
+
+            <FaceitNote text={t('nav_faceit')} />
 
             <div className="mt-3 flex flex-wrap gap-2 px-3">
               {LANGS.map((x) => x.code).map((l) => (
