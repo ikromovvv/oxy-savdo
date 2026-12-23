@@ -3,6 +3,7 @@
 // Rozigrish: post joylash, ishtirokchilar, g'olib tanlash — hammasi shu sahifadan
 import { useCallback, useEffect, useState } from 'react';
 import { ask, notice } from '@/lib/dialog';
+import { poll } from '@/lib/poll';
 import RafflePostEditor from './RafflePostEditor';
 import { Icon, Svg, inputCls } from './ui';
 
@@ -52,8 +53,7 @@ export default function AdminGiveaway() {
   }, []);
   useEffect(() => {
     load();
-    const id = setInterval(load, 15000);
-    return () => clearInterval(id);
+    return poll(load, { visible: 60000 });
   }, [load]);
   async function call(init) {
     setBusy(true);

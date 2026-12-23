@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { poll } from '@/lib/poll';
 import { Icon, Svg, inputCls } from '@/components/admin/ui';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 import AdminProducts from '@/components/admin/AdminProducts';
@@ -191,10 +192,10 @@ export default function AdminPage() {
       } catch {}
     };
     tick();
-    const id = setInterval(tick, 10000);
+    const stopPoll = poll(tick, { visible: 30000, hidden: 60000 });
     return () => {
       stop = true;
-      clearInterval(id);
+      stopPoll();
     };
   }, [authed, role]);
 

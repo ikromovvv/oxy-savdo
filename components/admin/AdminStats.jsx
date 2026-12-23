@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { formatPrice } from '@/lib/products';
+import { poll } from '@/lib/poll';
 import { Icon, Svg } from './ui';
 
 const n = (v) => Number(v || 0).toLocaleString('ru-RU');
@@ -337,8 +338,7 @@ export default function AdminStats({ view, onGo }) {
 
   useEffect(() => {
     load();
-    const id = setInterval(load, 30000); // jonli: har 30 soniyada yangilanadi
-    return () => clearInterval(id);
+    return poll(load, { visible: 60000 }); // jonli: har 60 soniyada yangilanadi
   }, [load]);
 
   return (

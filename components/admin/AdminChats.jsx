@@ -7,6 +7,7 @@ import SellThumbs from './SellThumbs';
 import OrderActions from './OrderActions';
 import AdminAutoReply from './AdminAutoReply';
 import { dayLabel, newDay } from '@/lib/chatDays';
+import { poll } from '@/lib/poll';
 import { ask } from '@/lib/dialog';
 import CopyText from '@/components/CopyText';
 import Check from './Check';
@@ -135,8 +136,7 @@ export default function AdminChats({ onGo }) {
 
   useEffect(() => {
     loadThreads();
-    const id = setInterval(loadThreads, 8000);
-    return () => clearInterval(id);
+    return poll(loadThreads, { visible: 20000 });
   }, [loadThreads]);
 
   useEffect(() => {
@@ -144,8 +144,7 @@ export default function AdminChats({ onGo }) {
     lastAt.current = 0;
     setMessages([]);
     loadMessages(active, true).then(loadThreads);
-    const id = setInterval(() => loadMessages(active), 4000);
-    return () => clearInterval(id);
+    return poll(() => loadMessages(active), { visible: 8000 });
   }, [active, loadMessages, loadThreads]);
 
   // yuqoridagi eski xabarni o'qiyotganda pastga sakratmaymiz
