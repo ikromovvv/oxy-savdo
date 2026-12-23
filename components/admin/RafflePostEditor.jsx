@@ -23,6 +23,14 @@ const TABS = [
   ['prize', 'Yutuq xabari'],
 ];
 
+// Har bir xabar haqiqatda kimga boradi
+const HINTS = {
+  post: 'Kanalga chiqadi.',
+  bot: "Botda /start bosgan odamga boradi.",
+  result: "«G'olibni tanlash» bosilganda kanalga va g'olibning shaxsiy chatiga boradi.",
+  prize: "Ishtirokchilar ro'yxatidagi «Yutuq» tugmasi bosilganda faqat o'sha odamga boradi.",
+};
+
 function Card({ title, children }) {
   return (
     <div className="rounded-2xl border border-line bg-white/[0.02] p-3.5">
@@ -163,8 +171,9 @@ export default function RafflePostEditor({ data, busy, onSend }) {
         <div className="rounded-2xl bg-[#0e1621] p-3">{preview}</div>
         {tab === 'post' && <div className={`mt-1.5 text-right text-[11px] tabular-nums ${length > limit ? 'text-rose-400' : 'text-muted'}`}>{length}/{limit} belgi</div>}
         <div className="mt-3 grid gap-2">
-          <button type="button" disabled={busy || !ready} onClick={publish} className="btn-primary text-sm disabled:opacity-40">📢 Kanalga joylash</button>
-          <button type="button" disabled={busy || !ready} onClick={() => onSend(post, photo, true)} className="btn-ghost text-sm disabled:opacity-40">👀 O'zimga namuna yuborish</button>
+          {tab === 'post' && <button type="button" disabled={busy || !ready} onClick={publish} className="btn-primary text-sm disabled:opacity-40">📢 Kanalga joylash</button>}
+          <button type="button" disabled={busy || (tab === 'post' && !ready)} onClick={() => onSend(post, photo, true, tab)} className="btn-ghost text-sm disabled:opacity-40">👀 «{TABS.find(([k]) => k === tab)[1]}» namunasini o'zimga yuborish</button>
+          <p className="text-[11px] leading-snug text-muted">{HINTS[tab]}</p>
         </div>
       </div>
     </div>

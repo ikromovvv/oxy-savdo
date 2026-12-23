@@ -76,12 +76,15 @@ export default function AdminGiveaway() {
   const json = (body) => call({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
   // test=true — kanalga emas, faqat o'zingizga
-  async function publish(post, photo, test) {
+  async function publish(post, photo, test, kind = 'post') {
     if (!test && !(await ask(`Post ${data.channel.label} kanaliga HOZIR chiqadi. Joylansinmi?`, { ok: 'Joylash' }))) return false;
     const form = new FormData();
     form.append('post', JSON.stringify(post));
     if (photo) form.append('photo', photo);
-    if (test) form.append('test', '1');
+    if (test) {
+      form.append('test', '1');
+      form.append('kind', kind);
+    }
     if (!(await call({ body: form }))) return false;
     notice(test ? 'Namuna botga, shaxsiy chatingizga yuborildi ✓' : 'Post kanalga joylandi ✓');
     return true;

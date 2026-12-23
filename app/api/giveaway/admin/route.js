@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/adminAuth';
-import { channelInfo, drawWinners, giveawayEnabled, postFits, publishGiveaway, sendPostPreview, sendPrize, statusText } from '@/lib/giveawayBot';
+import { channelInfo, drawWinners, giveawayEnabled, postFits, publishGiveaway, sendPreview, sendPrize, statusText } from '@/lib/giveawayBot';
 import { composePost } from '@/lib/rafflePost';
 import { getEntry, isEligible, listEntries, listWinners, resetEntries } from '@/lib/giveawayStore';
 
@@ -37,7 +37,7 @@ export async function GET() {
 
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 
-// POST multipart { post (JSON), photo?, test? }         — kanalga post; test=1 bo'lsa faqat egaga namuna
+// POST multipart { post (JSON), photo?, test? }         — kanalga post; test=1 bo'lsa faqat egaga namuna (kind: post|bot|result|prize)
 // POST json { action: 'draw', count }                   — g'olib(lar)ni tanlash va e'lon qilish
 // POST json { action: 'prize', tgId, skin }             — bitta ishtirokchiga yutuq xabari
 // POST json { action: 'reset' }                         — yangi rozigrish (ishtirok nolga tushadi)
@@ -66,9 +66,11 @@ export async function POST(req) {
         footer: str(post?.footer, 200),
       };
       const html = composePost(data);
-      if (!data.title.trim() || !postFits(html, Boolean(photo))) return bad('bad_text');
-      if (form.get('test')) {
-        return (await sendPostPreview({ html, photo })) ? NextResponse.json({ ok: true }) : bad('no_owner', 404);
+      const test = Boolean(form.get('test'));
+      const kind = test ? String(form.get('kind') || 'post') : 'post';
+      if (kind === 'post' && (!data.title.trim() || !postFits(html, Boolean(photo)))) return bad('bad_text');
+      if (test) {
+        return (await sendPreview({ kind, html, photo, skin: data.rows[0]?.[1] })) ? NextResponse.json({ ok: true }) : bad('no_owner', 404);
       }
       return NextResponse.json({ ok: true, messageId: await publishGiveaway({ html, photo }) });
     }
