@@ -564,7 +564,7 @@ export default function AdminLisCatalog({ onBack }) {
                         <div className="flex flex-1 flex-col px-3 pb-3 pt-1">
                           {it.siteUsd != null ? (
                             <div className="mb-1 text-[11px] font-medium text-emerald-300" title="Saytda mijozga ko'rinadigan narx">
-                              Saytda {usd(it.siteUsd)} <span className="text-white/60">(+{usd(it.siteUsd - it.price)}) · {uzs(it.siteUsd, data.usdUzs)}</span>
+                              Saytda {usd(it.siteUsd)}{it.unlocked ? '' : ' (qulfli)'} <span className="text-white/60">(+{usd(it.siteUsd - it.price)}) · {uzs(it.siteUsd, data.usdUzs)}</span>
                             </div>
                           ) : (
                             <div className="mb-1 text-[11px] font-medium text-white/60">Saytda sotilmaydi (qulfsiz yo&apos;q) · {uzs(it.price, data.usdUzs)}</div>

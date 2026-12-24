@@ -53,11 +53,11 @@ export async function GET(req) {
     // skin bo'lmagan buyumlar (stiker, musiqa kiti, keys ...) rasmi
     const missing = [...new Set(res.items.filter((i) => !meta[i.baseName]?.image && !(GEAR.has(i.weaponType) && i.weaponType !== 'agent')).map((i) => i.baseName))];
     if (missing.length) Object.assign(meta, await getExtraMeta(missing).catch(() => ({})));
-    // saytdagi (mijoz ko'radigan) narx — faqat qulfsiz nusxa sotiladi
+    // saytdagi (mijoz ko'radigan) narx — ommaviy katalog bilan bir xil formula, qulflilarda ham
     const ov = await getPriceOverrides().catch(() => ({}));
     const items = res.items.map((i) => {
       const m = meta[i.baseName] || {};
-      const siteUsd = i.unlocked ? sellPrice({ costUsd: i.price, marketHashName: i.name }, ov).sellUsd : null;
+      const siteUsd = sellPrice({ costUsd: i.price, marketHashName: i.name }, ov).sellUsd;
       return { ...i, siteUsd, image: m.image || null, rarity: m.rarity || null, rarityColor: m.rarityColor || null };
     });
 
