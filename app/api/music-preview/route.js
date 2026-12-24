@@ -3,6 +3,7 @@ import { queryCatalog } from '@/lib/skinportFeed';
 import { kvEnabled, kvGet, kvSet } from '@/lib/kv';
 import { limitOr429 } from '@/lib/rateLimit';
 import { readMusic } from '@/lib/musicMedia';
+import { findPreview } from '@/lib/trackPreview';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic';
 // Env: YOUTUBE_API_KEY (YouTube Data API v3). Qidiruv kvotasi kuniga ~100 ta, shuning uchun har kit bir marta
 // qidiriladi va natija KV'da saqlanadi. Faqat katalogdagi kit nomlari qabul qilinadi (kvotani behuda sarflamaslik uchun).
 const memory = new Map();
+const samples = new Map();
 
 export async function GET(request) {
   const limited = await limitOr429(request, 'music-preview', { limit: 30, windowSec: 60 });
@@ -21,6 +23,14 @@ export async function GET(request) {
 
   const { items } = await queryCatalog({ weaponType: 'music', query: name, limit: 120 });
   if (!name || !items.some((i) => i.name === name)) return NextResponse.json({ error: 'not_found' }, { status: 404 });
+
+  // rasmiy 30 soniyalik namuna (havolalar vaqtinchalik bo'lishi mumkin, shuning uchun faqat 1 soat eslab qolinadi)
+  const hit = samples.get(name);
+  const sample = hit && Date.now() - hit.at < 3600000 ? hit.track : await findPreview(name);
+  if (sample) {
+    samples.set(name, { track: sample, at: Date.now() });
+    return NextResponse.json({ src: sample.src, sample: { track: sample.track, link: sample.link, service: sample.service } });
+  }
 
   const cacheKey = `oxy:music-video:${name.toLowerCase()}`;
   const cached = memory.get(cacheKey) || (kvEnabled ? await kvGet(cacheKey).catch(() => null) : null);
