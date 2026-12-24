@@ -192,6 +192,9 @@ export default function BuyCatalogHome() {
   ];
   const inputCls = 'w-full rounded-xl border border-line bg-ink/40 px-3 py-2 text-[13px] outline-none placeholder:text-muted/60 focus:border-white/40';
   const selectedWears = wear === 'all' ? [] : wear.split(',');
+  // narx tanlangan valyutada butun son sifatida kiritiladi: 1500000 -> "1 500 000"
+  const digitsOnly = (v) => v.replace(/\D/g, '').slice(0, 12);
+  const grouped = (v) => v.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   // mobil filtr oynasi uchun tez narx oraliqlari
   const bound = (v) => String(Math.round(toDisplay(v)));
   const quickRanges = (isSom()
@@ -267,8 +270,8 @@ export default function BuyCatalogHome() {
             <div>
               <div className="label mb-2 !text-[10px]">{L.price}</div>
               <div className="grid grid-cols-2 gap-2">
-                <input type="number" inputMode="numeric" value={priceFrom} onChange={(e) => setPriceFrom(e.target.value)} placeholder={t('catalog_price_from')} className={inputCls} />
-                <input type="number" inputMode="numeric" value={priceTo} onChange={(e) => setPriceTo(e.target.value)} placeholder={t('catalog_price_to')} className={inputCls} />
+                <input type="text" inputMode="numeric" autoComplete="off" value={grouped(priceFrom)} onChange={(e) => setPriceFrom(digitsOnly(e.target.value))} placeholder={t('catalog_price_from')} className={inputCls} />
+                <input type="text" inputMode="numeric" autoComplete="off" value={grouped(priceTo)} onChange={(e) => setPriceTo(digitsOnly(e.target.value))} placeholder={t('catalog_price_to')} className={inputCls} />
               </div>
             </div>
 
@@ -437,9 +440,9 @@ export default function BuyCatalogHome() {
             <div className="border-b border-line px-5 py-4">
               <div className="label mb-2.5">{L.price}</div>
               <div className="flex items-center gap-2">
-                <input type="number" inputMode="numeric" value={priceFrom} onChange={(e) => setPriceFrom(e.target.value)} placeholder={t('catalog_price_from')} className={inputCls} />
+                <input type="text" inputMode="numeric" autoComplete="off" value={grouped(priceFrom)} onChange={(e) => setPriceFrom(digitsOnly(e.target.value))} placeholder={t('catalog_price_from')} className={inputCls} />
                 <span className="text-muted">—</span>
-                <input type="number" inputMode="numeric" value={priceTo} onChange={(e) => setPriceTo(e.target.value)} placeholder={t('catalog_price_to')} className={inputCls} />
+                <input type="text" inputMode="numeric" autoComplete="off" value={grouped(priceTo)} onChange={(e) => setPriceTo(digitsOnly(e.target.value))} placeholder={t('catalog_price_to')} className={inputCls} />
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {quickRanges.map((r) => {
