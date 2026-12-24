@@ -28,7 +28,8 @@ export async function GET(request) {
   const hit = samples.get(name);
   const sample = hit && Date.now() - hit.at < 3600000 ? hit.track : await findPreview(name);
   if (sample) {
-    samples.set(name, { track: sample, at: Date.now() });
+    // Deezer havolasi bir necha daqiqada eskiradi — faqat Apple'nikini eslab qolamiz
+    if (sample.service === 'Apple Music') samples.set(name, { track: sample, at: Date.now() });
     return NextResponse.json({ src: sample.src, sample: { track: sample.track, link: sample.link, service: sample.service } });
   }
 
