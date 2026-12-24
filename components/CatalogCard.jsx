@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useStore } from './StoreProvider';
 import { ProductMedia } from './ProductCard';
+import ListenButton from './ListenButton';
 import { ShoppingCart, Heart, Check } from './icons';
 import { heartBurst } from '@/lib/fx';
 import { weaponTypes } from '@/lib/products';
@@ -112,6 +113,7 @@ export default function CatalogCard({ product: p }) {
             {added ? <Check className="h-5 w-5" strokeWidth={2.5} /> : <ShoppingCart className="h-5 w-5" strokeWidth={1.8} />}
           </button>
         </div>
+        {p.weaponType === 'music' && <ListenButton name={p.name} lang={lang} className="relative z-20 mt-2 !py-1.5 !text-xs" />}
       </div>
 
       {/* pastki chiziq — rariteti */}

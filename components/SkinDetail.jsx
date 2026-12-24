@@ -12,6 +12,7 @@ import Select from './Select';
 import { cachedListings, fetchListings, prefetchSkin, prefetchListings } from '@/lib/skinClientCache';
 import { Eye, Box, X, Zap, Clock, Copy, Check, ShoppingCart, ChevronLeft, ChevronRight, Heart, ArrowUp, ArrowDown } from './icons';
 import { formatPrice, weaponTypes } from '@/lib/products';
+import ListenButton from './ListenButton';
 import AnimatedPrice from './AnimatedPrice';
 import { heartBurst } from '@/lib/fx';
 import { rarityInfo, rarityRgb, WEAR_TIERS, WEAR_GRADIENT, wearInfo } from '@/lib/skinMeta';
@@ -425,7 +426,9 @@ export default function SkinDetail({ product, related = [], variants = [], switc
             </div>
 
             <div className="relative mt-3">
-              {selected?.inspectLink ? (
+              {product.weaponType === 'music' ? (
+                <ListenButton name={product.name} lang={lang} />
+              ) : selected?.inspectLink ? (
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"

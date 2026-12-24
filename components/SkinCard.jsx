@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useStore } from './StoreProvider';
 import { ProductMedia } from './ProductCard';
+import ListenButton from './ListenButton';
 import { ShoppingCart, Heart } from './icons';
 import { heartBurst } from '@/lib/fx';
 import { weaponTypes, formatPrice } from '@/lib/products';
@@ -203,6 +204,8 @@ export default function SkinCard({ product: p }) {
                 <span className="pb-0.5 text-xs text-muted">×{stock}</span>
               ))}
           </div>
+
+          {p.weaponType === 'music' && <ListenButton name={p.name} lang={lang} className="mt-3" />}
 
           <button
             onClick={onAdd}
