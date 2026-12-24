@@ -9,7 +9,7 @@ import { useStore } from '@/components/StoreProvider';
 import SteamLoginGate from '@/components/SteamLoginGate';
 import Select from '@/components/Select';
 import { isValidTradeUrl } from '@/lib/steamTrade';
-import { SELL_MIN_UZS } from '@/lib/sellPricing';
+import { SELL_ITEM_MIN_UZS, SELL_MIN_UZS } from '@/lib/sellPricing';
 
 const EXTERIOR_SHORT = {
   'Factory New': 'FN',
@@ -98,16 +98,18 @@ export default function SotishPage() {
     });
   }, [items, query, sort]);
 
-  const selectedItems = useMemo(() => items.filter((i) => selected.has(i.assetid)), [items, selected]);
   // sotuvchiga to'lanadigan narx = bozor narxi × to'lov usuli foizi
   const pct = (payoutPct[payout] ?? 85) / 100;
   const offer = (i) => Math.round((i.price || 0) * pct * 100) / 100;
+  // juda arzon skin sotilmaydi (to'lov usuli o'zgarsa narx ham o'zgaradi)
+  const canSell = (i) => i.price != null && Math.round(offer(i) * rate) >= SELL_ITEM_MIN_UZS;
+  const selectedItems = items.filter((i) => selected.has(i.assetid) && canSell(i));
   const total = selectedItems.reduce((s, i) => s + offer(i), 0);
   const uzs = (usd) => formatPrice(Math.round(usd * rate));
   const tooSmall = Math.round(total * rate) < SELL_MIN_UZS;
 
   function toggle(it) {
-    if (it.price == null) return;
+    if (!canSell(it)) return;
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(it.assetid)) next.delete(it.assetid);
@@ -117,7 +119,7 @@ export default function SotishPage() {
   }
 
   function selectAll() {
-    const sellable = filtered.filter((i) => i.price != null).map((i) => i.assetid);
+    const sellable = filtered.filter(canSell).map((i) => i.assetid);
     const allSelected = sellable.length > 0 && sellable.every((id) => selected.has(id));
     setSelected(allSelected ? new Set() : new Set(sellable));
   }
@@ -297,8 +299,9 @@ export default function SotishPage() {
           {!loading && !error && filtered.length > 0 && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1700px]:grid-cols-6">
               {filtered.map((it) => {
-                const isSelected = selected.has(it.assetid);
-                const sellable = it.price != null;
+                const priced = it.price != null;
+                const sellable = canSell(it);
+                const isSelected = sellable && selected.has(it.assetid);
                 return (
                   <button
                     key={it.assetid}
@@ -331,10 +334,10 @@ export default function SotishPage() {
                     </div>
                     <div className="mt-2 truncate text-xs text-white/80">{it.name}</div>
                     <div className="mt-1">
-                      {sellable ? (
+                      {priced ? (
                         <>
                           <div className="text-sm font-semibold">{uzs(offer(it))}</div>
-                          <div className="text-[11px] text-muted">${offer(it).toFixed(2)}</div>
+                          <div className="text-[11px] text-muted">{sellable ? '$' + offer(it).toFixed(2) : formatPrice(SELL_ITEM_MIN_UZS) + ' dan past: sotilmaydi'}</div>
                         </>
                       ) : (
                         <div className="text-sm font-semibold">{t('sell_price_unknown')}</div>

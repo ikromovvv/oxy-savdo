@@ -2,7 +2,7 @@ import { autoTemplate } from '@/lib/autoReply';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
-import { payoutPercents, payoutPrice, SELL_MIN_UZS } from '@/lib/sellPricing';
+import { payoutPercents, payoutPrice, SELL_ITEM_MIN_UZS, SELL_MIN_UZS } from '@/lib/sellPricing';
 import { createSell, listSells, updateSell } from '@/lib/sellStore';
 import { notifyBotAdmins } from '@/lib/adminNotify';
 import { getInventoryWithPrices } from '@/lib/steamInventory';
@@ -67,6 +67,7 @@ export async function POST(req) {
     const priced = source.map((i) => ({ ...i, offer: payoutPrice(i.marketPrice, method, pcts), market: Number(i.marketPrice) || 0 }));
     const sum = priced.reduce((s, i) => s + i.offer, 0);
     const usdUzs = Number(process.env.USD_UZS) || 12700;
+    if (priced.some((i) => Math.round(i.offer * usdUzs) < SELL_ITEM_MIN_UZS)) return NextResponse.json({ ok: false, error: 'below_min' }, { status: 400 });
     if (Math.round(sum * usdUzs) < SELL_MIN_UZS) return NextResponse.json({ ok: false, error: 'below_min' }, { status: 400 });
 
     // bir skinga ikkita ochiq ariza bo'lmasin
