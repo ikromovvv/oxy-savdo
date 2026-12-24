@@ -14,7 +14,7 @@ process.chdir(TMP);
 delete process.env.DATABASE_URL;
 delete process.env.KV_REST_API_URL;
 process.env.TG_CHANNEL = 'oxyskinshop';
-process.env.USD_UZS = '12700';
+process.env.USD_UZS = '12400';
 
 const PROJECT = path.resolve(import.meta.dirname, '..');
 const imp = (rel) => import(pathToFileURL(path.join(PROJECT, rel)).href);
@@ -145,7 +145,7 @@ test('webhook: boshqa kanal / skin bo\'lmagan post / kanal bo\'lmagan yangilanis
 test('toPublic: USD narx so\'mga o\'giriladi, rasm manbai, Telegram admin havolasi', () => {
   const r = { id: 'oxyskinshop/32', channel: 'oxyskinshop', msgId: 32, name: 'Butterfly Knife | Night', stattrak: true, quality: 'BS', float: 0.68, priceUzs: null, priceUsd: 429.99, status: 'available', contact: '@oxy_skins', imageUrl: null, fileId: 'AgAC/x', postedAt: 1 };
   const p = toPublic(r, { rarityColor: '#ffd700', rarity: 'Extraordinary' });
-  assert.equal(p.priceUzs, Math.round(429.99 * 12700));
+  assert.equal(p.priceUzs, Math.round(429.99 * 12400));
   assert.equal(p.image, `/api/tg-img/${encodeURIComponent('AgAC/x')}`);
   assert.ok(p.buyUrl.startsWith('https://t.me/oxy_skins?text='));
   assert.ok(decodeURIComponent(p.buyUrl).includes('float 0.68'));

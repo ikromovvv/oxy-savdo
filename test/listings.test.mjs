@@ -19,7 +19,7 @@ process.env.PRICING_MODE = 'markup';
 process.env.FULFILL_PROVIDER = 'cs2shop';
 process.env.CS2SHOP_MERCHANT_ID = 'Oxy';
 process.env.CS2SHOP_API_KEY = 'cs2_testkey';
-process.env.USD_UZS = '12700';
+process.env.USD_UZS = '12400';
 process.env.ORDER_MIN_UZS = '1000';
 delete process.env.DATABASE_URL;
 delete process.env.KV_REST_API_URL;
@@ -69,7 +69,7 @@ test('narx: float / faza ustamasi har nusxaga alohida qo\'llanadi', async () => 
   const k = await getSkinById('k1');
   // Ruby (+25%) + past float (+12%) -> asosiy foydadan yuqori
   const base = (await import(pathToFileURL(path.join(PROJECT, 'lib/pricing.js')).href)).sellPrice({ costUsd: 400, marketHashName: '★ Karambit | Doppler (Factory New)' });
-  assert.ok(k.price > Math.round(base.sellUsd * 12700));
+  assert.ok(k.price > Math.round(base.sellUsd * 12400));
   const dl = await getSkinById('s1');
   assert.ok(dl.price > 0);
 });
@@ -194,7 +194,7 @@ test('cost rejimi: nusxa narxi = cs2shop narxi * kurs, priceUsd = cs2shop narxi'
     L.__seedListingsForTest([raw('c1', 'AK-47 | Redline (Field-Tested)', 12.34, { floatValue: 0.151 })]);
     const it = await getSkinById('c1');
     assert.equal(it.priceUsd, 12.34);
-    assert.equal(it.price, Math.round(12.34 * 12700));
+    assert.equal(it.price, Math.round(12.34 * 12400));
     assert.equal(it.costUsd, 12.34);
   } finally {
     process.env.PRICING_MODE = 'markup';

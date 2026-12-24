@@ -19,7 +19,7 @@ process.env.SESSION_SECRET = 'test-secret';
 process.env.FULFILL_PROVIDER = 'test';
 process.env.FULFILL_MAX_RETRIES = '3';
 process.env.FULFILL_TEST_MODE = 'ok';
-process.env.USD_UZS = '12700';
+process.env.USD_UZS = '12400';
 process.env.ORDER_MIN_UZS = '1000';
 delete process.env.DATABASE_URL;
 delete process.env.KV_REST_API_URL;

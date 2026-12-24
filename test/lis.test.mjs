@@ -16,7 +16,7 @@ process.env.SESSION_SECRET = 'test-secret';
 process.env.SKINS_SOURCE = 'lis';
 process.env.FULFILL_PROVIDER = 'lis';
 process.env.LIS_SKINS_API_KEY = 'lis_test_key';
-process.env.USD_UZS = '12700';
+process.env.USD_UZS = '12400';
 process.env.ORDER_MIN_UZS = '1000';
 delete process.env.PRICING_MODE; // birlamchi: cost
 delete process.env.DATABASE_URL;
@@ -104,7 +104,7 @@ test('katalog: SKINS_SOURCE=lis -> sayt narxi = LIS narxi * kurs, tagida $', asy
   assert.equal(r.total, 2); // stiker katalogga kirmaydi
   const ak = r.items.find((x) => x.fullName === NAME);
   assert.equal(ak.priceUsd, 5.25);
-  assert.equal(ak.price, Math.round(5.25 * 12700));
+  assert.equal(ak.price, Math.round(5.25 * 12400));
   assert.equal(ak.count, 7);
   assert.equal((await getSkinById(ak.id)).fullName, NAME);
 });
@@ -299,7 +299,7 @@ test('toListing: float, naqsh, inspect havola, stikerlar, tezkor yetkazish', () 
   });
   assert.equal(l.id, 901);
   assert.equal(l.priceUsd, 12.5); // cost rejimi
-  assert.equal(l.price, Math.round(12.5 * 12700));
+  assert.equal(l.price, Math.round(12.5 * 12400));
   assert.equal(l.floatValue, 0.153456789);
   assert.equal(l.paintSeed, 661);
   assert.match(l.inspectLink, /^steam:\/\/run\/730/);
@@ -334,7 +334,7 @@ test('buyurtma: aniq LIS nusxasi — narx LIS\'dan (klient narxiga ishonilmaydi)
   });
   assert.ok(res.order, res.error);
   const it = res.order.items[0];
-  assert.equal(it.price, Math.round(8.4 * 12700)); // 1 so'm emas
+  assert.equal(it.price, Math.round(8.4 * 12400)); // 1 so'm emas
   assert.equal(it.qty, 1);
   assert.equal(it.listingId, '555');
 });

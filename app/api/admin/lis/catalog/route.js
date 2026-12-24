@@ -1,3 +1,4 @@
+import { USD_UZS } from '@/lib/rate';
 import { NextResponse } from 'next/server';
 import { currentFullAdmin } from '@/lib/adminAuth';
 import { fetchLisShortList } from '@/lib/lisCatalog';
@@ -61,7 +62,7 @@ export async function GET(req) {
       return { ...i, siteUsd, image: m.image || null, rarity: m.rarity || null, rarityColor: m.rarityColor || null };
     });
 
-    const usdUzs = Number(process.env.USD_UZS) || 12700;
+    const usdUzs = USD_UZS;
     return NextResponse.json({ ...res, items, usdUzs });
   } catch (e) {
     console.error('[api/admin/lis/catalog]', e?.code || e?.message || e);

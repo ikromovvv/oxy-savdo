@@ -1,5 +1,6 @@
 'use client';
 
+import { USD_UZS } from '@/lib/rate';
 import { formatPrice } from '@/lib/money';
 import { saveDeal } from '@/lib/deal';
 
@@ -35,7 +36,7 @@ export default function SotishPage() {
   const [error, setError] = useState(null);
   const [errorDetail, setErrorDetail] = useState(null);
   const [stale, setStale] = useState(false);
-  const [rate, setRate] = useState(12700); // 1 USD = ? so'm
+  const [rate, setRate] = useState(USD_UZS); // 1 USD = ? so'm
   const [query, setQuery] = useState('');
 
   // qidiruv header'dagi maydondan keladi (URL ?q= yoki 'oxy:search' hodisasi)

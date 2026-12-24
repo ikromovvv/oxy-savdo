@@ -1,5 +1,6 @@
 'use client';
 
+import { USD_UZS } from '@/lib/rate';
 import { offerUrl } from '@/lib/sellOffer';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatPrice } from '@/lib/products';
@@ -30,7 +31,7 @@ const when = (ts) => {
   }
 };
 // ariza kursi bo'yicha so'mda
-const som = (v, rate) => (v == null ? '—' : formatPrice(Math.round(v * (rate || 12700))));
+const som = (v, rate) => (v == null ? '—' : formatPrice(Math.round(v * (rate || USD_UZS))));
 const tgLink = (h) => {
   const u = String(h || '').trim().replace(/^@/, '').replace(/^https?:\/\/t\.me\//, '');
   return /^[A-Za-z0-9_]{4,32}$/.test(u) ? `https://t.me/${u}` : null;

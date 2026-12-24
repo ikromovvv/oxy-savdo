@@ -1,3 +1,4 @@
+import { USD_UZS } from '@/lib/rate';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session';
@@ -16,7 +17,7 @@ export async function GET() {
 
   try {
     const { items, stale } = await getInventoryWithPrices(session.steamid);
-    return NextResponse.json({ items, stale: Boolean(stale), rate: Number(process.env.USD_UZS) || 12700, payoutPct: payoutPercents() });
+    return NextResponse.json({ items, stale: Boolean(stale), rate: USD_UZS, payoutPct: payoutPercents() });
   } catch (e) {
     console.error('[api/inventory] xato:', e?.code || e?.message || e, e?.detail || '');
     return NextResponse.json({

@@ -1,5 +1,6 @@
 'use client';
 
+import { USD_UZS } from '@/lib/rate';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { inputCls } from './ui';
 import { toast } from './Toast';
@@ -34,7 +35,7 @@ const COLOR_OPTIONS = [
   ['pink', 'Pushti', '#ec4899'],
   ['brown', 'Jigarrang', '#92400e'],
 ];
-const uzs = (usdVal, rate) => `≈ ${Math.round(Number(usdVal || 0) * (rate || 12700)).toLocaleString('ru-RU')} so'm`;
+const uzs = (usdVal, rate) => `≈ ${Math.round(Number(usdVal || 0) * (rate || USD_UZS)).toLocaleString('ru-RU')} so'm`;
 
 const usd = (n) => `$${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const int = (n) => Number(n || 0).toLocaleString('en-US');
