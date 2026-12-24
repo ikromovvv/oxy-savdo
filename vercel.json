@@ -7,6 +7,10 @@
     {
       "path": "/api/tg-skins/sync",
       "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/giveaway/tick",
+      "schedule": "*/5 * * * *"
     }
   ]
 }
