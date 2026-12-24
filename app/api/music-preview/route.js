@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import { queryCatalog } from '@/lib/skinportFeed';
 import { kvEnabled, kvGet, kvSet } from '@/lib/kv';
 import { limitOr429 } from '@/lib/rateLimit';
+import { readMusic } from '@/lib/musicMedia';
 
 export const dynamic = 'force-dynamic';
 
-// Musiqa kiti uchun YouTube video ID'sini topadi (sayt ichidagi pleyer uchun).
+// Musiqa kiti uchun pleyer manbasi: avval admin yuklagani ({src} yoki {videoId}), bo'lmasa YouTube qidiruvi.
 // Env: YOUTUBE_API_KEY (YouTube Data API v3). Qidiruv kvotasi kuniga ~100 ta, shuning uchun har kit bir marta
 // qidiriladi va natija KV'da saqlanadi. Faqat katalogdagi kit nomlari qabul qilinadi (kvotani behuda sarflamaslik uchun).
 const memory = new Map();
@@ -15,6 +16,9 @@ export async function GET(request) {
   if (limited) return limited;
 
   const name = (new URL(request.url).searchParams.get('name') || '').slice(0, 200);
+  const own = (await readMusic())[name];
+  if (own) return NextResponse.json(own.startsWith('yt:') ? { videoId: own.slice(3) } : { src: own });
+
   const { items } = await queryCatalog({ weaponType: 'music', query: name, limit: 120 });
   if (!name || !items.some((i) => i.name === name)) return NextResponse.json({ error: 'not_found' }, { status: 404 });
 

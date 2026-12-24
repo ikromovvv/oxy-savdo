@@ -12,8 +12,8 @@ export async function POST(req) {
   const i = Number(q.get('i'));
   const size = Number(q.get('size'));
   const type = q.get('type');
-  if (!validVideoId(id) || !['video/mp4', 'video/webm'].includes(type) || !(size > 0 && size <= MAX_VIDEO) || !Number.isInteger(i) || i < 0 || i * CHUNK >= size) {
-    return NextResponse.json({ error: "Faqat MP4 yoki WebM, 15 MB gacha" }, { status: 400 });
+  if (!validVideoId(id) || !['video/mp4', 'video/webm', 'audio/mpeg', 'audio/mp4'].includes(type) || !(size > 0 && size <= MAX_VIDEO) || !Number.isInteger(i) || i < 0 || i * CHUNK >= size) {
+    return NextResponse.json({ error: "Faqat MP3, MP4 yoki WebM, 15 MB gacha" }, { status: 400 });
   }
   const buf = Buffer.from(await req.arrayBuffer());
   if (buf.length !== Math.min(CHUNK, size - i * CHUNK)) return NextResponse.json({ error: "Bo'lak hajmi noto'g'ri" }, { status: 400 });

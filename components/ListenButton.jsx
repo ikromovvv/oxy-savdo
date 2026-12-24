@@ -18,7 +18,7 @@ export const listenUrl = (name) =>
   `https://www.youtube.com/results?search_query=${encodeURIComponent(`CS2 ${String(name).replace(/^StatTrak™ /, '').replace(' |', '')}`)}`;
 
 export default function ListenButton({ name, lang, className = '' }) {
-  // null = yopiq, {} = yuklanmoqda, { videoId } | { failed }
+  // null = yopiq, {} = yuklanmoqda, { videoId } | { src } | { failed }
   const [player, setPlayer] = useState(null);
 
   async function open() {
@@ -26,7 +26,7 @@ export default function ListenButton({ name, lang, className = '' }) {
     try {
       const res = await fetch(`/api/music-preview?name=${encodeURIComponent(name)}`);
       const data = await res.json();
-      setPlayer((cur) => cur && (data.videoId ? { videoId: data.videoId } : { failed: true }));
+      setPlayer((cur) => cur && (data.videoId || data.src ? data : { failed: true }));
     } catch {
       setPlayer((cur) => cur && { failed: true });
     }
@@ -54,7 +54,9 @@ export default function ListenButton({ name, lang, className = '' }) {
                 </button>
               </div>
               <div className="grid aspect-video w-full place-items-center overflow-hidden rounded-xl bg-black text-center text-sm">
-                {player.videoId ? (
+                {player.src ? (
+                  <video src={player.src} controls autoPlay playsInline className="h-full w-full" />
+                ) : player.videoId ? (
                   <iframe
                     title={name}
                     src={`https://www.youtube-nocookie.com/embed/${player.videoId}?autoplay=1&playsinline=1&rel=0`}

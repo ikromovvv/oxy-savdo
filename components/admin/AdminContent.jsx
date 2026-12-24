@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Icon, Svg } from './ui';
 import AdminTgBot from './AdminTgBot';
+import AdminMusic from './AdminMusic';
 import { Field, Intro, SaveBar, Switch } from './Form';
 
 const CHUNK = 512 * 1024;
@@ -19,7 +20,7 @@ async function uploadImage(file) {
 }
 
 async function uploadVideo(file, onProgress) {
-  if (!['video/mp4', 'video/webm'].includes(file.type) || file.size > 15 * 1024 * 1024) throw new Error('Faqat MP4 yoki WebM, 15 MB gacha');
+  if (!['video/mp4', 'video/webm', 'audio/mpeg', 'audio/mp4'].includes(file.type) || file.size > 15 * 1024 * 1024) throw new Error('Faqat MP3, MP4 yoki WebM, 15 MB gacha');
   const id = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
   const parts = Math.ceil(file.size / CHUNK);
   let url = '';
@@ -74,6 +75,7 @@ const TABS = [
   ['earn', 'Pul ishlash', 'Sahifadagi matn va kartalar', Icon.wallet],
   ['ad', "Burchakdagi e'lon", 'Kanalga chaqiruvchi oyna', Icon.image],
   ['bot', 'Telegram bot', 'Adminlar ro\'yxati', Icon.users],
+  ['music', 'Musiqa', 'Kitlarga audio yuklash', Icon.play],
 ];
 
 export default function AdminContent() {
@@ -129,7 +131,7 @@ export default function AdminContent() {
 
   return (
     <div>
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {TABS.map(([key, title, sub, icon]) => (
           <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition ${tab === key ? 'border-white bg-white text-ink' : 'border-line bg-white/[0.02] hover:border-white/30'}`}>
             <span className={`grid h-10 w-10 flex-none place-items-center rounded-xl ${tab === key ? 'bg-ink text-white' : 'bg-white/10'}`}>
@@ -210,6 +212,8 @@ export default function AdminContent() {
             <SaveBar dirty={JSON.stringify(ad) !== saved.ad} msg={msg} onSave={() => save('ad', ad, setAd)} />
           </div>
         ))}
+
+        {tab === 'music' && <AdminMusic upload={uploadVideo} />}
 
         {/* yozilganlar yo'qolmasligi uchun bo'lim yashiriladi, o'chirilmaydi */}
         <div className={tab === 'bot' ? '' : 'hidden'}>
