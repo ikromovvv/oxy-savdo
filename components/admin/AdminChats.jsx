@@ -1,5 +1,6 @@
 'use client';
 
+import { compressImage } from '@/lib/compressImage';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, Svg } from './ui';
 import OrderSkins from './OrderSkins';
@@ -58,6 +59,8 @@ export default function AdminChats({ onGo }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [pending, setPending] = useState(null); // yuboriladigan rasm (data URL)
+  const fileRef = useRef(null);
   const [err, setErr] = useState('');
   const [query, setQuery] = useState('');
   const [onlyWaiting, setOnlyWaiting] = useState(false);
@@ -72,6 +75,8 @@ export default function AdminChats({ onGo }) {
   const [marked, setMarked] = useState(null); // tanlangan xabarlar
   const [deleting, setDeleting] = useState(false);
   useEffect(() => setMarked(null), [active]);
+  // boshqa suhbatga o'tganda rasm adashib o'sha odamga ketmasin
+  useEffect(() => setPending(null), [active]);
   const lastAt = useRef(0);
   const listRef = useRef(null);
   const activeRef = useRef(null);
@@ -165,22 +170,42 @@ export default function AdminChats({ onGo }) {
     setPick(0);
   };
 
+  async function attach(file) {
+    if (!file?.type?.startsWith('image/')) return;
+    const forThread = activeRef.current;
+    setErr('');
+    try {
+      const data = await compressImage(file);
+      if (activeRef.current === forThread) setPending(data);
+    } catch {
+      setErr("Rasmni tayyorlab bo'lmadi. Boshqa rasm tanlang");
+    }
+  }
+  const fileFrom = (e, list) => {
+    const f = [...(list || [])].find((x) => x.type.startsWith('image/'));
+    if (!f) return;
+    e.preventDefault();
+    attach(f);
+  };
+
   async function send() {
     const body = text.trim();
-    if (!body || sending || !active) return;
+    const image = pending;
+    if ((!body && !image) || sending || !active) return;
     setSending(true);
     setErr('');
     try {
       const r = await fetch('/api/admin/chats', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ steamid: active, text: body }),
+        body: JSON.stringify({ steamid: active, text: body, ...(image ? { image } : {}) }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error('send');
       lastAt.current = Math.max(lastAt.current, d.message.at);
       setMessages((prev) => [...prev, d.message]);
       setText('');
+      setPending(null);
       stick.current = true;
       loadThreads();
     } catch {
@@ -444,8 +469,19 @@ export default function AdminChats({ onGo }) {
                 e.preventDefault();
                 send();
               }}
-              className="relative flex items-end gap-2 border-t border-line p-3"
+              onPaste={(e) => fileFrom(e, e.clipboardData?.files)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => { e.preventDefault(); fileFrom(e, e.dataTransfer?.files); }}
+              className="relative flex flex-wrap items-end gap-2 border-t border-line p-3"
             >
+              {pending && (
+                <div className="flex w-full items-start gap-2">
+                  <img src={pending} alt="Tanlangan rasm" className="h-20 rounded-xl border border-line object-cover" />
+                  <button type="button" onClick={() => setPending(null)} className="text-xs text-muted underline hover:text-white">Olib tashlash</button>
+                </div>
+              )}
+              <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { attach(e.target.files?.[0]); e.target.value = ''; }} />
+              <button type="button" onClick={() => fileRef.current?.click()} aria-label="Rasm biriktirish" title="Rasm biriktirish" className="grid h-10 w-10 flex-none place-items-center rounded-xl border border-line text-lg hover:border-white/40">📎</button>
               {slash && (
                 <div className="admin-scroll absolute inset-x-3 bottom-full z-10 mb-2 max-h-64 overflow-y-auto rounded-2xl border border-line bg-panel p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.6)]">
                   <div className="px-2.5 py-1 text-[11px] font-semibold text-muted">Tayyor javoblar</div>
@@ -495,7 +531,7 @@ export default function AdminChats({ onGo }) {
                 placeholder="Javob yozing…  ( / — tayyor javoblar )"
                 className="max-h-28 min-h-[40px] flex-1 resize-none rounded-xl border border-line bg-white/5 px-3 py-2 text-base outline-none focus:border-white/30 md:text-sm"
               />
-              <button type="submit" disabled={sending || !text.trim()} className="btn-primary text-sm disabled:opacity-40">Yuborish</button>
+              <button type="submit" disabled={sending || (!text.trim() && !pending)} className="btn-primary text-sm disabled:opacity-40">Yuborish</button>
             </form>
               </>
             )}

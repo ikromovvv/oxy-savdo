@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/adminAuth';
-import { addMessage, deleteMessage, deleteMessages, deleteThreads, getMessages, listThreads, MAX_TEXT } from '@/lib/chatStore';
+import { addMessage, deleteMessage, deleteMessages, deleteThreads, getMessages, listThreads, MAX_TEXT, MAX_IMG_BYTES, isJpeg, saveImage } from '@/lib/chatStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,16 +45,22 @@ export async function DELETE(req) {
   return NextResponse.json({ ok }, { status: ok ? 200 : 404 });
 }
 
-// POST /api/admin/chats { steamid, text } — admin javobi
+// POST /api/admin/chats { steamid, text, image? } — admin javobi (image: JPEG data URL)
 export async function POST(req) {
   if (!isAdmin()) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   try {
-    const { steamid, text } = await req.json();
+    const { steamid, text, image } = await req.json();
     const t = String(text || '').trim();
-    if (!/^\d{17}$/.test(String(steamid || '')) || !t || t.length > MAX_TEXT) {
+    if (!/^\d{17}$/.test(String(steamid || '')) || (!t && !image) || t.length > MAX_TEXT) {
       return NextResponse.json({ error: 'invalid' }, { status: 400 });
     }
-    const { message } = await addMessage({ steamid: String(steamid) }, { from: 'admin', text: t });
+    let img;
+    if (image) {
+      const buf = Buffer.from(String(image).replace(/^data:image\/jpeg;base64,/, ''), 'base64');
+      if (buf.length > MAX_IMG_BYTES || !isJpeg(buf)) return NextResponse.json({ error: 'bad_image' }, { status: 400 });
+      img = await saveImage(String(steamid), buf); // egasi — suhbatdagi mijoz, shunda u ko'ra oladi
+    }
+    const { message } = await addMessage({ steamid: String(steamid) }, { from: 'admin', text: t, img });
     return NextResponse.json({ ok: true, message });
   } catch (e) {
     return NextResponse.json({ error: 'failed' }, { status: 500 });
