@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { inputCls } from './ui';
 import { Field, Intro, Switch } from './Form';
 import { composeSkinPost, QUALITIES } from '@/lib/channelPost';
+import Skin3DModal from '../Skin3DModal';
 
 const EMPTY = { name: '', stattrak: false, quality: 'field tested', float: '', qty: '1', price: '', unban: '', admin: 'oxy_skins' };
 
@@ -59,13 +60,19 @@ export default function AdminTgPost({ initial, card, floatName }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [link, setLink] = useState('');
+  const [inspect, setInspect] = useState(null); // 3D uchun inspect havola
+  const [show3d, setShow3d] = useState(false);
   useEffect(() => {
     let live = true;
     if (card?.image) makeCard(card).then((b) => live && setPhotos((p) => [b, ...p].slice(0, 3))).catch(() => live && setMsg("Skin rasmini olib bo'lmadi, o'zingiz qo'shing"));
     if (floatName) {
       fetch(`/api/admin/tg-post?name=${encodeURIComponent(floatName)}`)
         .then((r) => r.json())
-        .then((d) => live && d.float != null && setF((s) => ({ ...s, float: s.float || d.float.toFixed(2) })))
+        .then((d) => {
+          if (!live) return;
+          if (d.inspect) setInspect(d.inspect);
+          if (d.float != null) setF((s) => ({ ...s, float: s.float || d.float.toFixed(2) }));
+        })
         .catch(() => {});
     }
     return () => { live = false; };
@@ -81,9 +88,9 @@ export default function AdminTgPost({ initial, card, floatName }) {
     setLink('');
   };
 
-  async function addPhotos(e) {
-    const files = [...e.target.files].slice(0, 3 - photos.length);
-    e.target.value = '';
+  async function addFiles(list) {
+    const files = list.slice(0, 3);
+    if (!files.length) return;
     try {
       const small = await Promise.all(files.map(shrink));
       setPhotos((p) => [...p, ...small].slice(0, 3));
@@ -92,6 +99,23 @@ export default function AdminTgPost({ initial, card, floatName }) {
       setMsg("Rasmni ochib bo'lmadi");
     }
   }
+
+  function addPhotos(e) {
+    addFiles([...e.target.files]);
+    e.target.value = '';
+  }
+
+  // skrinshotni Ctrl+V bilan qo'yish
+  useEffect(() => {
+    const onPaste = (e) => {
+      const files = [...(e.clipboardData?.files || [])].filter((x) => x.type.startsWith('image/'));
+      if (!files.length) return;
+      e.preventDefault();
+      addFiles(files);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function publish() {
     setBusy(true);
@@ -136,6 +160,13 @@ export default function AdminTgPost({ initial, card, floatName }) {
           </div>
           <div>
             <span className="mb-1.5 block text-xs font-semibold text-white/85">Rasmlar (3 tagacha)</span>
+            <p className="mb-2 text-[11px] leading-snug text-muted">Skrinshot oling (Win+Shift+S) va shu yerda Ctrl+V bosing.</p>
+            {inspect && (
+              <button type="button" onClick={() => setShow3d(true)} className="mb-2 rounded-xl border border-line px-4 py-2 text-xs font-semibold hover:border-white/40">
+                3D ko'rish
+              </button>
+            )}
+            {show3d && <Skin3DModal inspectLink={inspect} title={f.name} onClose={() => setShow3d(false)} />}
             <div className="flex flex-wrap gap-2">
               {urls.map((u, i) => (
                 <button key={u} type="button" onClick={() => { setPhotos((p) => p.filter((_, n) => n !== i)); setConfirm(false); }} title="Olib tashlash" className="relative">

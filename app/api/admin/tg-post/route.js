@@ -20,12 +20,12 @@ async function telegram(method, form) {
   return d.result;
 }
 
-// GET ?name=<to'liq nom> — eng arzon nusxaning float qiymati (formani to'ldirish uchun)
+// GET ?name=<to'liq nom> — eng arzon nusxaning float qiymati va 3D uchun inspect havolasi
 export async function GET(req) {
   if (!isAdmin()) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   const name = (new URL(req.url).searchParams.get('name') || '').slice(0, 200);
   const list = name ? await getLisListings(name, { limit: 1 }).catch(() => []) : [];
-  return NextResponse.json({ float: list[0]?.floatValue ?? null });
+  return NextResponse.json({ float: list[0]?.floatValue ?? null, inspect: list[0]?.inspectLink ?? null });
 }
 
 // POST (FormData): name, stattrak, quality, float, qty, price, unban, admin, photo (0–3 ta)
