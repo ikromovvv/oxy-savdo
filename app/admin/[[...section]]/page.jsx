@@ -14,6 +14,7 @@ import AdminStats from '@/components/admin/AdminStats';
 import AdminSells from '@/components/admin/AdminSells';
 import AdminChats from '@/components/admin/AdminChats';
 import AdminContent from '@/components/admin/AdminContent';
+import AdminTgPost from '@/components/admin/AdminTgPost';
 import AdminGiveaway from '@/components/admin/AdminGiveaway';
 import AdminReviews from '@/components/admin/AdminReviews';
 import AdminReset from '@/components/admin/AdminReset';
@@ -26,6 +27,7 @@ const NAV = [
   { key: 'chats', label: 'Chat', icon: chatIcon },
   { key: 'products', label: 'Mahsulotlar', icon: Icon.box },
   { key: 'content', label: 'Kontent', icon: Icon.grid },
+  { key: 'tgpost', label: 'Kanalga post', icon: Icon.image },
   { key: 'giveaway', label: 'Rozigrish', icon: Icon.star },
   { key: 'reviews', label: 'Sharhlar', icon: Icon.star },
   { key: 'reset', label: 'Tozalash', icon: Icon.star },
@@ -350,6 +352,7 @@ export default function AdminPage() {
             {view === 'sells' && <AdminSells />}
             {view === 'chats' && <AdminChats onGo={setView} />}
             {view === 'content' && <AdminContent />}
+            {view === 'tgpost' && <AdminTgPost />}
             {view === 'giveaway' && <AdminGiveaway />}
             {view === 'reviews' && <AdminReviews />}
             {view === 'reset' && <AdminReset />}
