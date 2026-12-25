@@ -1,10 +1,11 @@
 'use client';
 
+import AdminTgPost from './AdminTgPost';
 import { USD_UZS } from '@/lib/rate';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { inputCls } from './ui';
 import { toast } from './Toast';
-import { Star, Gamepad2, Wallet, Check, ArrowLeft, ArrowRight, ArrowUpRight } from '@/components/icons';
+import { Star, Gamepad2, Wallet, Check, ArrowLeft, ArrowRight, ArrowUpRight, Send } from '@/components/icons';
 
 // LIS-SKINS katalogi (admin, to'liq ekran): yetkazib beruvchida hozir bor skinlar.
 // Kartani bossangiz — trade-URL modali ochiladi; tasdiqlansa skin (qulfsiz eng arzon nusxa)
@@ -40,6 +41,18 @@ const uzs = (usdVal, rate) => `≈ ${Math.round(Number(usdVal || 0) * (rate || U
 const usd = (n) => `$${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const int = (n) => Number(n || 0).toLocaleString('en-US');
 const thumb = (u) => (u && STEAM_IMG.test(u) && !/\/\d+fx\d+f$/.test(u) ? `${u}/256fx192f` : u);
+
+// LIS kartasidan kanal posti uchun boshlang'ich qiymatlar
+function postProps(it, rate) {
+  const name = it.baseName.replace(/^StatTrak™ /, '').replace(/^Souvenir /, '');
+  const quality = { 'Factory New': 'factory new', 'Minimal Wear': 'minimal wear', 'Field-Tested': 'field tested', 'Well-Worn': 'well worn', 'Battle-Scarred': 'battle scarred' }[it.wear] || '';
+  const price = Math.round(((it.siteUsd ?? it.price) * (rate || USD_UZS)) / 10) * 10;
+  return {
+    initial: { name, stattrak: Boolean(it.stattrak), quality, plain: !it.wear, price: String(price), qty: String(it.count || '') },
+    card: { image: it.image, title: `${it.stattrak ? 'StatTrak™ ' : ''}${name}`, color: it.rarityColor },
+    floatName: it.wear ? it.name : null,
+  };
+}
 
 const DEFAULTS = { fav: '', color: '', query: '', weaponType: 'all', wear: 'all', rarity: 'all', availability: 'all', priceFrom: '', priceTo: '', sort: 'price_desc' };
 
@@ -217,6 +230,7 @@ export default function AdminLisCatalog({ onBack }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
+  const [posting, setPosting] = useState(null); // kanalga post qilinayotgan karta
   const [buying, setBuying] = useState(null);
   const [bal, setBal] = useState({ loading: true, value: null, error: '' });
   const [favs, setFavs] = useState([]);
@@ -550,11 +564,23 @@ export default function AdminLisCatalog({ onBack }) {
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
+                                setPosting(it);
+                              }}
+                              aria-label="Telegram kanalga post"
+                              title="Telegram kanalga post"
+                              className="ml-auto grid h-8 w-8 place-items-center rounded-full border border-sky-400/50 bg-sky-400/15 text-sky-300 transition hover:bg-sky-400/30"
+                            >
+                              <Send className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 toggleFav(it.name);
                               }}
                               aria-label={favs.includes(it.name) ? 'Sevimlilardan olib tashlash' : "Sevimlilarga qo'shish"}
                               title={favs.includes(it.name) ? 'Sevimlilardan olib tashlash' : "Sevimlilarga qo'shish"}
-                              className={`ml-auto grid h-8 w-8 place-items-center rounded-full border text-base leading-none transition ${
+                              className={`ml-1.5 grid h-8 w-8 place-items-center rounded-full border text-base leading-none transition ${
                                 favs.includes(it.name) ? 'border-amber-300/60 bg-amber-300/15 text-amber-300' : 'border-line bg-black/40 text-white/60 hover:border-white/50 hover:text-white'
                               }`}
                             >
@@ -598,6 +624,16 @@ export default function AdminLisCatalog({ onBack }) {
         </div>
       </div>
 
+      {posting && (
+        <div className="admin-scroll fixed inset-0 z-[90] overflow-y-auto bg-black/80 p-3 sm:p-6" onClick={() => setPosting(null)}>
+          <div className="mx-auto max-w-5xl rounded-2xl border border-line bg-ink p-4 sm:p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex justify-end">
+              <button type="button" onClick={() => setPosting(null)} className="rounded-lg border border-line px-4 py-1.5 text-sm hover:border-white/40">Yopish</button>
+            </div>
+            <AdminTgPost {...postProps(posting, data?.usdUzs)} />
+          </div>
+        </div>
+      )}
       {buying && <BuyModal item={buying} balance={bal.value} rate={data?.usdUzs} onClose={() => setBuying(null)} onBought={loadBalance} />}
     </div>
   );

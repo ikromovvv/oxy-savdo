@@ -19,13 +19,57 @@ async function shrink(file) {
   return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('rasm'))), 'image/jpeg', 0.85));
 }
 
-export default function AdminTgPost() {
-  const [f, setF] = useState(EMPTY);
+// skin rasmidan post uchun karta (to'q fon + nom). Steam rasmi o'z proksimiz orqali — canvas'ga chizish uchun.
+async function makeCard({ image, title, color }) {
+  const hash = String(image).match(/economy\/image\/([A-Za-z0-9_-]+)/)?.[1];
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = hash ? `/api/simg/${hash}?s=512` : image;
+  await img.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = 1280;
+  canvas.height = 800;
+  const c = canvas.getContext('2d');
+  c.fillStyle = '#0e1116';
+  c.fillRect(0, 0, 1280, 800);
+  const glow = c.createRadialGradient(640, 460, 40, 640, 460, 620);
+  glow.addColorStop(0, `${color || '#4b69ff'}55`);
+  glow.addColorStop(1, '#0e111600');
+  c.fillStyle = glow;
+  c.fillRect(0, 0, 1280, 800);
+  const k = Math.min(1000 / img.width, 560 / img.height);
+  c.drawImage(img, 640 - (img.width * k) / 2, 460 - (img.height * k) / 2, img.width * k, img.height * k);
+  c.textAlign = 'center';
+  c.fillStyle = '#ffffff';
+  c.font = '700 52px system-ui, sans-serif';
+  c.fillText(title, 640, 100, 1200);
+  c.fillStyle = color || '#4b69ff';
+  c.fillRect(440, 130, 400, 6);
+  c.fillStyle = '#ffffff80';
+  c.font = '600 28px system-ui, sans-serif';
+  c.fillText('oxyshop.uz', 640, 770);
+  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('rasm'))), 'image/jpeg', 0.9));
+}
+
+// initial/card/floatName — LIS katalogidan ochilganda oldindan to'ldirish uchun
+export default function AdminTgPost({ initial, card, floatName }) {
+  const [f, setF] = useState(() => ({ ...EMPTY, ...initial }));
   const [photos, setPhotos] = useState([]);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [link, setLink] = useState('');
+  useEffect(() => {
+    let live = true;
+    if (card?.image) makeCard(card).then((b) => live && setPhotos((p) => [b, ...p].slice(0, 3))).catch(() => live && setMsg("Skin rasmini olib bo'lmadi, o'zingiz qo'shing"));
+    if (floatName) {
+      fetch(`/api/admin/tg-post?name=${encodeURIComponent(floatName)}`)
+        .then((r) => r.json())
+        .then((d) => live && d.float != null && setF((s) => ({ ...s, float: s.float || d.float.toFixed(2) })))
+        .catch(() => {});
+    }
+    return () => { live = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const post = composeSkinPost(f);
   const urls = useMemo(() => photos.map((p) => URL.createObjectURL(p)), [photos]);
   useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
@@ -53,7 +97,7 @@ export default function AdminTgPost() {
     setBusy(true);
     setMsg('Joylanmoqda…');
     const body = new FormData();
-    Object.entries(f).forEach(([k, v]) => body.append(k, k === 'stattrak' ? (v ? '1' : '') : v));
+    Object.entries(f).forEach(([k, v]) => body.append(k, typeof v === 'boolean' ? (v ? '1' : '') : v));
     photos.forEach((p) => body.append('photo', p, 'skin.jpg'));
     const r = await fetch('/api/admin/tg-post', { method: 'POST', body }).catch(() => null);
     const d = await r?.json().catch(() => ({}));
@@ -77,6 +121,7 @@ export default function AdminTgPost() {
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold text-white/85">Sifat</span>
             <select value={f.quality} onChange={(e) => set({ quality: e.target.value })} className={inputCls}>
+              {f.plain && <option value="" className="bg-ink">—</option>}
               {QUALITIES.map((q) => <option key={q} value={q} className="bg-ink">{q}</option>)}
             </select>
           </label>

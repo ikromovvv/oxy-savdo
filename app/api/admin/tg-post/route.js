@@ -4,6 +4,7 @@ import { composeSkinPost } from '@/lib/channelPost';
 import { parsePost } from '@/lib/tgParse';
 import { upsertPosts } from '@/lib/tgStore';
 import { TG_CHANNEL } from '@/lib/tgSync';
+import { getLisListings } from '@/lib/lisListings';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,14 @@ async function telegram(method, form) {
   return d.result;
 }
 
+// GET ?name=<to'liq nom> — eng arzon nusxaning float qiymati (formani to'ldirish uchun)
+export async function GET(req) {
+  if (!isAdmin()) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  const name = (new URL(req.url).searchParams.get('name') || '').slice(0, 200);
+  const list = name ? await getLisListings(name, { limit: 1 }).catch(() => []) : [];
+  return NextResponse.json({ float: list[0]?.floatValue ?? null });
+}
+
 // POST (FormData): name, stattrak, quality, float, qty, price, unban, admin, photo (0–3 ta)
 export async function POST(req) {
   if (!isAdmin()) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
@@ -26,7 +35,7 @@ export async function POST(req) {
   const body = await req.formData().catch(() => null);
   if (!body) return NextResponse.json({ error: "Ma'lumot kelmadi" }, { status: 400 });
 
-  const input = Object.fromEntries(['name', 'quality', 'float', 'qty', 'price', 'unban', 'admin'].map((k) => [k, body.get(k)]));
+  const input = Object.fromEntries(['name', 'quality', 'float', 'qty', 'price', 'unban', 'admin', 'plain'].map((k) => [k, body.get(k)]));
   input.stattrak = body.get('stattrak') === '1';
   const post = composeSkinPost(input);
   if (post.error) return NextResponse.json({ error: post.error }, { status: 400 });
