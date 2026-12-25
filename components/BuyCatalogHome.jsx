@@ -6,6 +6,7 @@ import { RotateCw, SlidersHorizontal, ChevronDown, SortLabel, X, Check, Search }
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from './StoreProvider';
 import CatalogCard from './CatalogCard';
+import GunFilter from './GunFilter';
 import { weaponTypes as weaponTypeLabels } from '@/lib/products';
 import { WEAR_TIERS } from '@/lib/skinMeta';
 import Select from './Select';
@@ -36,6 +37,9 @@ export default function BuyCatalogHome() {
   const [query, setQuery] = useState('');
   const [weaponType, setWeaponType] = useState('all');
   const [wear, setWear] = useState('all');
+  const [guns, setGuns] = useState([]); // qurol modellari: ['AWP', 'M4A4']
+  const [weapons, setWeapons] = useState([]);
+  const gun = guns.join(',');
   const [priceFrom, setPriceFrom] = useState('');
   const [priceTo, setPriceTo] = useState('');
   const [sort, setSort] = useState('price_desc');
@@ -68,7 +72,7 @@ export default function BuyCatalogHome() {
       setError(null);
 
       const params = new URLSearchParams({
-        query, weaponType, wear, rarity, availability, sort,
+        query, weaponType, gun, wear, rarity, availability, sort,
         // filtrga tanlangan valyutada yoziladi, API so'mda qabul qiladi
         priceFrom: priceFrom && String(toUzs(priceFrom)), priceTo: priceTo && String(toUzs(priceTo)),
         limit: String(PAGE_SIZE), offset: String(offset),
@@ -87,6 +91,7 @@ export default function BuyCatalogHome() {
           setTotal(data.total || 0);
           setHasLocked(Boolean(data.hasLocked));
           if (data.weaponCounts) setWeaponCounts(data.weaponCounts);
+          setWeapons(data.weapons || []);
           if (data.weaponTypes?.length) setAvailableWeaponTypes(data.weaponTypes);
         }
       } catch (e) {
@@ -99,7 +104,7 @@ export default function BuyCatalogHome() {
         setLoadingMore(false);
       }
     },
-    [query, weaponType, wear, rarity, availability, priceFrom, priceTo, sort]
+    [query, weaponType, gun, wear, rarity, availability, priceFrom, priceTo, sort]
   );
 
   // filtr o'zgarsa — kutib turib (debounce) 0-offsetdan qayta yuklaymiz
@@ -107,7 +112,7 @@ export default function BuyCatalogHome() {
     const timer = setTimeout(() => fetchPage(0, false), 350);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, weaponType, wear, rarity, availability, priceFrom, priceTo, sort]);
+  }, [query, weaponType, gun, wear, rarity, availability, priceFrom, priceTo, sort]);
 
   // qidiruv header'dagi maydondan keladi (URL ?q= yoki 'oxy:search' hodisasi)
   useEffect(() => {
@@ -138,12 +143,15 @@ export default function BuyCatalogHome() {
     setWear(next.length && next.length < WEAR_TIERS.length ? next.join(',') : 'all');
   }
 
+  const toggleGun = (name) => setGuns((cur) => (cur.includes(name) ? cur.filter((x) => x !== name) : [...cur, name]));
+
   function resetFilters() {
     setQuery('');
     window.history.replaceState(null, '', window.location.pathname);
     window.dispatchEvent(new CustomEvent('oxy:search', { detail: '' }));
     setWeaponType('all');
     setWear('all');
+    setGuns([]);
     setRarity('all');
     setAvailability('all');
     setPriceFrom('');
@@ -201,7 +209,7 @@ export default function BuyCatalogHome() {
     ? [['< 100K', 0, 1e5], ['100K–1M', 1e5, 1e6], ['1M–10M', 1e6, 1e7], ['10M+', 1e7, 0]]
     : [[`< ${shortPrice(1e5)}`, 0, 1e5], [`${shortPrice(1e5)}–${shortPrice(1e6)}`, 1e5, 1e6], [`${shortPrice(1e6)}–${shortPrice(1e7)}`, 1e6, 1e7], [`${shortPrice(1e7)}+`, 1e7, 0]]
   ).map(([label, from, to]) => ({ label, from: from ? bound(from) : '', to: to ? bound(to) : '' }));
-  const activeCount = (priceFrom || priceTo ? 1 : 0) + (wear !== 'all' ? 1 : 0) + (rarity !== 'all' ? 1 : 0) + (availability !== 'all' ? 1 : 0);
+  const activeCount = (guns.length ? 1 : 0) + (priceFrom || priceTo ? 1 : 0) + (wear !== 'all' ? 1 : 0) + (rarity !== 'all' ? 1 : 0) + (availability !== 'all' ? 1 : 0);
   const RARITY_SHORT = { 'Consumer Grade': 'Consumer', 'Industrial Grade': 'Industrial', 'Mil-Spec Grade': 'Mil-Spec', Restricted: 'Restricted', Classified: 'Classified', Covert: 'Covert', Extraordinary: 'Extraordinary', Contraband: 'Contraband' };
 
   const wearChips = (
@@ -236,7 +244,7 @@ export default function BuyCatalogHome() {
           return (
             <button
               key={c.slug}
-              onClick={() => setWeaponType(c.slug)}
+              onClick={() => { setWeaponType(c.slug); setGuns([]); }}
               className={`flex-none whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-medium transition ${
                 active ? 'border-white/20 bg-white/10 text-white' : 'border-transparent text-white/70 hover:bg-white/[0.05] hover:text-white'
               }`}
@@ -274,6 +282,8 @@ export default function BuyCatalogHome() {
                 <input type="text" inputMode="numeric" autoComplete="off" value={grouped(priceTo)} onChange={(e) => setPriceTo(digitsOnly(e.target.value))} placeholder={t('catalog_price_to')} className={inputCls} />
               </div>
             </div>
+
+            <GunFilter weapons={weapons} selected={guns} onToggle={toggleGun} lang={lang} />
 
             <div>
               <div className="label mb-2 !text-[10px]">{L.wear}</div>
@@ -462,6 +472,11 @@ export default function BuyCatalogHome() {
                   );
                 })}
               </div>
+            </div>
+
+            {/* qurol modeli */}
+            <div className={weapons.length || guns.length ? 'border-b border-line px-5 py-4' : 'hidden'}>
+              <GunFilter weapons={weapons} selected={guns} onToggle={toggleGun} lang={lang} />
             </div>
 
             {/* holati */}

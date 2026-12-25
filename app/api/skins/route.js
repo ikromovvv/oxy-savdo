@@ -12,6 +12,7 @@ export async function GET(request) {
     query: searchParams.get('query') || '',
     weaponType: searchParams.get('weaponType') || 'all',
     wear: searchParams.get('wear') || 'all',
+    gun: searchParams.get('gun') || '',
     rarity: searchParams.get('rarity') || 'all',
     availability: searchParams.get('availability') || 'all',
     priceFrom: searchParams.get('priceFrom') || '',
@@ -22,7 +23,7 @@ export async function GET(request) {
   };
 
   try {
-    const { total, items, weaponTypes, weaponCounts, hasLocked } = await queryCatalog(filters);
+    const { total, items, weaponTypes, weaponCounts, weapons, hasLocked } = await queryCatalog(filters);
 
     let meta = {};
     try {
@@ -45,7 +46,7 @@ export async function GET(request) {
 
     // Vercel CDN: bir xil so'rov 60 soniya (va yana 5 daqiqa 'eskirgan' holda) darhol beriladi
     return NextResponse.json(
-      { total, items: enriched, weaponTypes, weaponCounts, hasLocked: Boolean(hasLocked) },
+      { total, items: enriched, weaponTypes, weaponCounts, weapons, hasLocked: Boolean(hasLocked) },
       { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } }
     );
   } catch (e) {
