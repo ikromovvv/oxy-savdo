@@ -16,7 +16,10 @@ async function shrink(file) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(img.width * k);
   canvas.height = Math.round(img.height * k);
-  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  const c = canvas.getContext('2d');
+  c.fillStyle = '#0e1116'; // shaffof joylar uchun fon
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  c.drawImage(img, 0, 0, canvas.width, canvas.height);
   return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('rasm'))), 'image/jpeg', 0.85));
 }
 
@@ -105,6 +108,33 @@ export default function AdminTgPost({ initial, card, floatName }) {
     e.target.value = '';
   }
 
+  const [dragging, setDragging] = useState(false);
+
+  // rasm fayllarini sahifaga sudrab tashlash (brauzer faylni ochib yubormasligi ham shu yerda)
+  useEffect(() => {
+    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    const onOver = (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      setDragging(true);
+    };
+    const onLeave = (e) => { if (!e.relatedTarget) setDragging(false); };
+    const onDrop = (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      setDragging(false);
+      addFiles([...e.dataTransfer.files].filter((x) => x.type.startsWith('image/')));
+    };
+    window.addEventListener('dragover', onOver);
+    window.addEventListener('dragleave', onLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragover', onOver);
+      window.removeEventListener('dragleave', onLeave);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // skrinshotni Ctrl+V bilan qo'yish
   useEffect(() => {
     const onPaste = (e) => {
@@ -160,14 +190,14 @@ export default function AdminTgPost({ initial, card, floatName }) {
           </div>
           <div>
             <span className="mb-1.5 block text-xs font-semibold text-white/85">Rasmlar (3 tagacha)</span>
-            <p className="mb-2 text-[11px] leading-snug text-muted">Skrinshot oling (Win+Shift+S) va shu yerda Ctrl+V bosing.</p>
+            <p className="mb-2 text-[11px] leading-snug text-muted">Rasmni shu oynaga sudrab tashlang yoki skrinshot olib (Win+Shift+S) Ctrl+V bosing.</p>
             {inspect && (
               <button type="button" onClick={() => setShow3d(true)} className="mb-2 rounded-xl border border-line px-4 py-2 text-xs font-semibold hover:border-white/40">
                 3D ko'rish
               </button>
             )}
             {show3d && <Skin3DModal inspectLink={inspect} title={f.name} onClose={() => setShow3d(false)} />}
-            <div className="flex flex-wrap gap-2">
+            <div className={`flex flex-wrap gap-2 rounded-xl border border-dashed p-2 transition ${dragging ? 'border-sky-400 bg-sky-400/10' : 'border-transparent'}`}>
               {urls.map((u, i) => (
                 <button key={u} type="button" onClick={() => { setPhotos((p) => p.filter((_, n) => n !== i)); setConfirm(false); }} title="Olib tashlash" className="relative">
                   <img src={u} alt="" className="h-20 w-28 rounded-lg object-cover" />
